@@ -1,8 +1,43 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+import { Badge } from "@/components/ui/badge";
+
+import {
+  Tags,
+  Plus,
+  Pencil,
+  Trash2,
+  Package,
+  CheckCircle,
+  XCircle,
+} from "lucide-react";
 
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState([]);
@@ -20,44 +55,38 @@ export default function AdminCategoriesPage() {
     isActive: true,
   });
 
-  const fetchCategories = async () => {
+  // Fetch categories
+  const fetchCategories = useCallback(async () => {
     try {
-      setLoading(true);
       const result = await apiRequest("/admin/categories");
       setCategories(result.data || []);
-    } catch (error) {
-      setError(error.message);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-
+  // Load categories when page opens
   useEffect(() => {
-  const loadCategories = async () => {
-    try {
-      const result = await apiRequest("/admin/categories");
-      setCategories(result.data || []);
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const timer = setTimeout(() => {
+      fetchCategories();
+    }, 0);
 
-  loadCategories();
-}, []);
+    return () => clearTimeout(timer);
+  }, [fetchCategories]);
 
-
+  // Handle form input
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value } = e.target;
 
     setFormData({
       ...formData,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: value,
     });
   };
 
+  // Reset form
   const resetForm = () => {
     setFormData({
       name: "",
@@ -66,11 +95,14 @@ export default function AdminCategoriesPage() {
       pricePerKg: "",
       isActive: true,
     });
+
     setEditingId(null);
   };
 
+  // Create or update category
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError("");
     setMessage("");
     setSaving(true);
@@ -86,26 +118,30 @@ export default function AdminCategoriesPage() {
           method: "PATCH",
           body: JSON.stringify(payload),
         });
+
         setMessage("Category updated successfully!");
       } else {
         await apiRequest("/admin/categories", {
           method: "POST",
           body: JSON.stringify(payload),
         });
+
         setMessage("Category created successfully!");
       }
 
       resetForm();
       await fetchCategories();
-    } catch (error) {
-      setError(error.message);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setSaving(false);
     }
   };
 
+  // Edit category
   const handleEdit = (category) => {
     setEditingId(category._id);
+
     setFormData({
       name: category.name,
       description: category.description,
@@ -118,6 +154,7 @@ export default function AdminCategoriesPage() {
     setError("");
   };
 
+  // Delete category
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this category?"
@@ -134,199 +171,342 @@ export default function AdminCategoriesPage() {
       });
 
       setMessage("Category deleted successfully!");
+
       await fetchCategories();
 
       if (editingId === id) {
         resetForm();
       }
-    } catch (error) {
-      setError(error.message);
+    } catch (err) {
+      setError(err.message);
     }
   };
 
+  const activeCategories = categories.filter(
+    (category) => category.isActive
+  ).length;
+
+  const inactiveCategories = categories.length - activeCategories;
+
   return (
-    <main className="min-h-screen bg-gray-50 p-4 md:p-8">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="mb-2 text-3xl font-bold text-gray-800">
-          Manage Categories
-        </h1>
+    <div className="space-y-6 p-4 md:p-8">
 
-        <p className="mb-8 text-gray-600">
-          Create and manage waste collection categories.
+      {/* Page heading */}
+      <div>
+        <div className="flex items-center gap-2">
+          <Tags className="h-7 w-7 text-primary" />
+
+          <h1 className="text-2xl font-bold tracking-tight">
+            Category Management
+          </h1>
+        </div>
+
+        <p className="mt-2 text-muted-foreground">
+          Create and manage waste collection categories and pricing.
         </p>
+      </div>
 
-        {error && (
-          <p className="mb-4 rounded bg-red-100 p-3 text-red-700">
-            {error}
-          </p>
-        )}
+      {/* Messages */}
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
-        {message && (
-          <p className="mb-4 rounded bg-green-100 p-3 text-green-700">
-            {message}
-          </p>
-        )}
+      {message && (
+        <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+          {message}
+        </div>
+      )}
 
-        <section className="mb-8 rounded-lg bg-white p-6 shadow">
-          <h2 className="mb-5 text-xl font-semibold text-gray-800">
-            {editingId ? "Update Category" : "Create New Category"}
-          </h2>
+      {/* Summary cards */}
+      <div className="grid gap-4 sm:grid-cols-3">
 
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">
+              Total Categories
+            </CardTitle>
+
+            <Package className="h-5 w-5 text-muted-foreground" />
+          </CardHeader>
+
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {categories.length}
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              All waste categories
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">
+              Active Categories
+            </CardTitle>
+
+            <CheckCircle className="h-5 w-5 text-green-600" />
+          </CardHeader>
+
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {activeCategories}
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              Available for collection
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">
+              Inactive Categories
+            </CardTitle>
+
+            <XCircle className="h-5 w-5 text-muted-foreground" />
+          </CardHeader>
+
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {inactiveCategories}
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              Currently unavailable
+            </p>
+          </CardContent>
+        </Card>
+
+      </div>
+
+      {/* Category form */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Plus className="h-5 w-5" />
+
+            <CardTitle>
+              {editingId ? "Update Category" : "Create New Category"}
+            </CardTitle>
+          </div>
+
+          <CardDescription>
+            Enter the category information and price per kilogram.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="mb-1 block font-medium text-gray-700">
-                Category Name
-              </label>
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                required
-                className="w-full rounded border border-gray-300 p-3"
-                placeholder="Enter category name"
-              />
+
+            <div className="grid gap-4 md:grid-cols-2">
+
+              <div className="space-y-2">
+                <Label htmlFor="name">
+                  Category Name
+                </Label>
+
+                <Input
+                  id="name"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="Enter category name"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="pricePerKg">
+                  Price Per Kg
+                </Label>
+
+                <Input
+                  id="pricePerKg"
+                  name="pricePerKg"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={formData.pricePerKg}
+                  onChange={handleChange}
+                  placeholder="Enter price per kg"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="description">
+                  Description
+                </Label>
+
+                <Textarea
+                  id="description"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  placeholder="Enter category description"
+                  rows={3}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="image">
+                  Category Image URL
+                </Label>
+
+                <Input
+                  id="image"
+                  name="image"
+                  type="url"
+                  value={formData.image}
+                  onChange={handleChange}
+                  placeholder="Enter image URL"
+                  required
+                />
+              </div>
+
             </div>
 
-            <div>
-              <label className="mb-1 block font-medium text-gray-700">
-                Description
-              </label>
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                required
-                rows="3"
-                className="w-full rounded border border-gray-300 p-3"
-                placeholder="Enter category description"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block font-medium text-gray-700">
-                Category Image URL
-              </label>
-              <input
-                type="url"
-                name="image"
-                value={formData.image}
-                onChange={handleChange}
-                required
-                className="w-full rounded border border-gray-300 p-3"
-                placeholder="Enter image URL"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block font-medium text-gray-700">
-                Price Per Kg
-              </label>
-              <input
-                type="number"
-                name="pricePerKg"
-                value={formData.pricePerKg}
-                onChange={handleChange}
-                required
-                min="0.01"
-                step="0.01"
-                className="w-full rounded border border-gray-300 p-3"
-                placeholder="Enter price per kg"
-              />
-            </div>
-
-            <label className="flex items-center gap-2 text-gray-700">
-              <input
-                type="checkbox"
-                name="isActive"
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="isActive"
                 checked={formData.isActive}
-                onChange={handleChange}
+                onCheckedChange={(checked) =>
+                  setFormData({
+                    ...formData,
+                    isActive: checked === true,
+                  })
+                }
               />
-              Active
-            </label>
+
+              <Label htmlFor="isActive">
+                Active Category
+              </Label>
+            </div>
 
             <div className="flex flex-wrap gap-3">
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded bg-green-700 px-6 py-3 font-medium text-white hover:bg-green-800 disabled:opacity-60"
-              >
+
+              <Button type="submit" disabled={saving}>
                 {saving
                   ? "Saving..."
                   : editingId
                     ? "Update Category"
                     : "Create Category"}
-              </button>
+              </Button>
 
               {editingId && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={resetForm}
-                  className="rounded bg-gray-500 px-6 py-3 text-white hover:bg-gray-600"
                 >
                   Cancel
-                </button>
+                </Button>
               )}
+
             </div>
+
           </form>
-        </section>
+        </CardContent>
+      </Card>
 
-        <section className="rounded-lg bg-white p-6 shadow">
-          <h2 className="mb-5 text-xl font-semibold text-gray-800">
+      {/* Category list */}
+      <Card>
+        <CardHeader>
+          <CardTitle>
             All Categories
-          </h2>
+          </CardTitle>
 
+          <CardDescription>
+            View, edit and delete existing waste categories.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
           {loading ? (
-            <p className="text-gray-600">Loading categories...</p>
+            <p className="py-8 text-center text-muted-foreground">
+              Loading categories...
+            </p>
           ) : categories.length === 0 ? (
-            <p className="text-gray-600">No categories found.</p>
+            <p className="py-8 text-center text-muted-foreground">
+              No categories found.
+            </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="border-b bg-gray-100">
-                    <th className="p-3">Name</th>
-                    <th className="p-3">Price/Kg</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Actions</th>
-                  </tr>
-                </thead>
 
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Category Name</TableHead>
+                    <TableHead>Price / Kg</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+
+                <TableBody>
                   {categories.map((category) => (
-                    <tr key={category._id} className="border-b">
-                      <td className="p-3 font-medium">
-                        {category.name}
-                      </td>
-                      <td className="p-3">
-                        {category.pricePerKg}
-                      </td>
-                      <td className="p-3">
-                        {category.isActive ? "Active" : "Inactive"}
-                      </td>
-                      <td className="space-x-3 p-3">
-                        <button
-                          onClick={() => handleEdit(category)}
-                          className="font-medium text-blue-600 hover:underline"
-                        >
-                          Edit
-                        </button>
+                    <TableRow key={category._id}>
 
-                        <button
-                          onClick={() => handleDelete(category._id)}
-                          className="font-medium text-red-600 hover:underline"
+                      <TableCell className="font-medium">
+                        {category.name}
+                      </TableCell>
+
+                      <TableCell>
+                        {category.pricePerKg}
+                      </TableCell>
+
+                      <TableCell>
+                        <Badge
+                          variant={
+                            category.isActive ? "default" : "outline"
+                          }
                         >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
+                          {category.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="flex justify-end gap-2">
+
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleEdit(category)}
+                          >
+                            <Pencil className="mr-1 h-4 w-4" />
+                            Edit
+                          </Button>
+
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleDelete(category._id)}
+                          >
+                            <Trash2 className="mr-1 h-4 w-4" />
+                            Delete
+                          </Button>
+
+                        </div>
+                      </TableCell>
+
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
+
             </div>
           )}
-        </section>
-      </div>
-    </main>
+        </CardContent>
+      </Card>
+
+    </div>
   );
 }

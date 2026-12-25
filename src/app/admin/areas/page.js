@@ -1,7 +1,47 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+
+import {
+  MapPin,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Loader2,
+  Building2,
+} from "lucide-react";
 
 export default function AdminAreasPage() {
   const [areas, setAreas] = useState([]);
@@ -18,47 +58,45 @@ export default function AdminAreasPage() {
     status: "Active",
   });
 
-  // Fetch All Areas
-  const fetchAreas = async () => {
-    try {
-      setLoading(true);
-
-      const result = await apiRequest("/admin/areas");
-
-      setAreas(result.data || []);
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
- useEffect(() => {
-  const loadAreas = async () => {
+  // Fetch all areas
+  const fetchAreas = useCallback(async () => {
     try {
       const result = await apiRequest("/admin/areas");
       setAreas(result.data || []);
-    } catch (error) {
-      setError(error.message);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  loadAreas();
-}, []);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchAreas();
+    }, 0);
 
-  // Handle Input Change
+    return () => clearTimeout(timer);
+  }, [fetchAreas]);
+
+  // Handle text input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       [name]: value,
-    });
+    }));
   };
 
-  // Reset Form
+  // Handle status change
+  const handleStatusChange = (value) => {
+    setFormData((prev) => ({
+      ...prev,
+      status: value,
+    }));
+  };
+
+  // Reset form
   const resetForm = () => {
     setFormData({
       name: "",
@@ -70,7 +108,7 @@ export default function AdminAreasPage() {
     setEditingId(null);
   };
 
-  // Create or Update Area
+  // Create or update area
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -104,14 +142,14 @@ export default function AdminAreasPage() {
 
       resetForm();
       await fetchAreas();
-    } catch (error) {
-      setError(error.message);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setSaving(false);
     }
   };
 
-  // Edit Area
+  // Edit area
   const handleEdit = (area) => {
     setEditingId(area._id);
 
@@ -126,7 +164,7 @@ export default function AdminAreasPage() {
     setMessage("");
   };
 
-  // Delete Area
+  // Delete area
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this area?"
@@ -149,210 +187,312 @@ export default function AdminAreasPage() {
       if (editingId === id) {
         resetForm();
       }
-    } catch (error) {
-      setError(error.message);
+    } catch (err) {
+      setError(err.message);
     }
   };
 
+  const activeAreas = areas.filter(
+    (area) => area.status === "Active"
+  ).length;
+
+  const inactiveAreas = areas.length - activeAreas;
+
   return (
-    <main className="min-h-screen bg-gray-50 p-4 md:p-8">
-      <div className="mx-auto max-w-6xl">
+    <main className="min-h-screen bg-muted/40 p-4 md:p-8">
+      <div className="mx-auto max-w-6xl space-y-6">
 
-        <h1 className="mb-2 text-3xl font-bold text-gray-800">
-          Manage Areas
-        </h1>
+        {/* Page Heading */}
+        <div>
+          <div className="flex items-center gap-2">
+            <MapPin className="size-7 text-primary" />
 
-        <p className="mb-8 text-gray-600">
-          Create and manage waste collection service areas.
-        </p>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Manage Areas
+            </h1>
+          </div>
 
-        {error && (
-          <p className="mb-4 rounded bg-red-100 p-3 text-red-700">
-            {error}
+          <p className="mt-2 text-muted-foreground">
+            Create and manage waste collection service areas.
           </p>
+        </div>
+
+        {/* Success and Error Messages */}
+        {error && (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+            {error}
+          </div>
         )}
 
         {message && (
-          <p className="mb-4 rounded bg-green-100 p-3 text-green-700">
+          <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-700">
             {message}
-          </p>
+          </div>
         )}
 
+        {/* Summary Cards */}
+        <div className="grid gap-4 sm:grid-cols-3">
+
+          <Card>
+            <CardContent className="flex items-center justify-between p-5">
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Total Areas
+                </p>
+
+                <p className="mt-2 text-2xl font-bold">
+                  {areas.length}
+                </p>
+              </div>
+
+              <Building2 className="size-8 text-muted-foreground" />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="flex items-center justify-between p-5">
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Active Areas
+                </p>
+
+                <p className="mt-2 text-2xl font-bold">
+                  {activeAreas}
+                </p>
+              </div>
+
+              <MapPin className="size-8 text-green-600" />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="flex items-center justify-between p-5">
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Inactive Areas
+                </p>
+
+                <p className="mt-2 text-2xl font-bold">
+                  {inactiveAreas}
+                </p>
+              </div>
+
+              <MapPin className="size-8 text-muted-foreground" />
+            </CardContent>
+          </Card>
+
+        </div>
+
         {/* Area Form */}
-        <section className="mb-8 rounded-lg bg-white p-6 shadow">
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {editingId ? "Update Area" : "Create New Area"}
+            </CardTitle>
 
-          <h2 className="mb-5 text-xl font-semibold text-gray-800">
-            {editingId ? "Update Area" : "Create New Area"}
-          </h2>
+            <CardDescription>
+              {editingId
+                ? "Update the selected service area information."
+                : "Add a new waste collection service area."}
+            </CardDescription>
+          </CardHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-5">
 
-            <div>
-              <label className="mb-1 block font-medium text-gray-700">
-                Area Name
-              </label>
+              <div className="grid gap-5 md:grid-cols-2">
 
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                required
-                className="w-full rounded border border-gray-300 p-3"
-                placeholder="Enter area name"
-              />
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="name">Area Name</Label>
 
-            <div>
-              <label className="mb-1 block font-medium text-gray-700">
-                City / District
-              </label>
+                  <Input
+                    id="name"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    placeholder="Enter area name"
+                    required
+                  />
+                </div>
 
-              <input
-                type="text"
-                name="city"
-                value={formData.city}
-                onChange={handleChange}
-                required
-                className="w-full rounded border border-gray-300 p-3"
-                placeholder="Enter city or district"
-              />
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="city">City / District</Label>
 
-            <div>
-              <label className="mb-1 block font-medium text-gray-700">
-                Description
-              </label>
+                  <Input
+                    id="city"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleChange}
+                    placeholder="Enter city or district"
+                    required
+                  />
+                </div>
 
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                required
-                rows="3"
-                className="w-full rounded border border-gray-300 p-3"
-                placeholder="Enter area description"
-              />
-            </div>
+              </div>
 
-            <div>
-              <label className="mb-1 block font-medium text-gray-700">
-                Status
-              </label>
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
 
-              <select
-                name="status"
-                value={formData.status}
-                onChange={handleChange}
-                className="w-full rounded border border-gray-300 p-3"
-              >
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-            </div>
+                <Textarea
+                  id="description"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  placeholder="Enter area description"
+                  rows={3}
+                  required
+                />
+              </div>
 
-            <div className="flex flex-wrap gap-3">
+              <div className="max-w-sm space-y-2">
+                <Label>Status</Label>
 
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded bg-green-700 px-6 py-3 font-medium text-white hover:bg-green-800 disabled:opacity-60"
-              >
-                {saving
-                  ? "Saving..."
-                  : editingId
-                    ? "Update Area"
-                    : "Create Area"}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="rounded bg-gray-500 px-6 py-3 text-white hover:bg-gray-600"
+                <Select
+                  value={formData.status}
+                  onValueChange={handleStatusChange}
                 >
-                  Cancel
-                </button>
-              )}
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
 
-            </div>
-          </form>
-        </section>
+                  <SelectContent>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-        {/* All Areas */}
-        <section className="rounded-lg bg-white p-6 shadow">
+              <div className="flex flex-wrap gap-3">
 
-          <h2 className="mb-5 text-xl font-semibold text-gray-800">
-            All Areas
-          </h2>
+                <Button type="submit" disabled={saving}>
+                  {saving ? (
+                    <Loader2 className="mr-2 size-4 animate-spin" />
+                  ) : editingId ? (
+                    <Pencil className="mr-2 size-4" />
+                  ) : (
+                    <Plus className="mr-2 size-4" />
+                  )}
 
-          {loading ? (
-            <p className="text-gray-600">Loading areas...</p>
-          ) : areas.length === 0 ? (
-            <p className="text-gray-600">No areas found.</p>
-          ) : (
-            <div className="overflow-x-auto">
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Update Area"
+                      : "Create Area"}
+                </Button>
 
-              <table className="w-full border-collapse text-left">
+                {editingId && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={resetForm}
+                  >
+                    <X className="mr-2 size-4" />
+                    Cancel
+                  </Button>
+                )}
 
-                <thead>
-                  <tr className="border-b bg-gray-100">
-                    <th className="p-3">Area Name</th>
-                    <th className="p-3">City / District</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Actions</th>
-                  </tr>
-                </thead>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
 
-                <tbody>
-                  {areas.map((area) => (
-                    <tr key={area._id} className="border-b">
+        {/* All Areas Table */}
+        <Card>
+          <CardHeader>
+            <CardTitle>All Areas</CardTitle>
 
-                      <td className="p-3 font-medium">
-                        {area.name}
-                      </td>
+            <CardDescription>
+              View and manage all waste collection service areas.
+            </CardDescription>
+          </CardHeader>
 
-                      <td className="p-3">
-                        {area.city}
-                      </td>
+          <CardContent>
 
-                      <td className="p-3">
-                        <span
-                          className={
-                            area.status === "Active"
-                              ? "font-medium text-green-700"
-                              : "font-medium text-red-600"
-                          }
-                        >
-                          {area.status}
-                        </span>
-                      </td>
+            {loading ? (
+              <div className="flex items-center justify-center gap-2 py-10 text-muted-foreground">
+                <Loader2 className="size-5 animate-spin" />
+                Loading areas...
+              </div>
+            ) : areas.length === 0 ? (
+              <p className="py-10 text-center text-muted-foreground">
+                No areas found.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
 
-                      <td className="space-x-3 p-3">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Area Name</TableHead>
+                      <TableHead>City / District</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">
+                        Actions
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
 
-                        <button
-                          onClick={() => handleEdit(area)}
-                          className="font-medium text-blue-600 hover:underline"
-                        >
-                          Edit
-                        </button>
+                  <TableBody>
+                    {areas.map((area) => (
+                      <TableRow key={area._id}>
 
-                        <button
-                          onClick={() => handleDelete(area._id)}
-                          className="font-medium text-red-600 hover:underline"
-                        >
-                          Delete
-                        </button>
+                        <TableCell className="font-medium">
+                          {area.name}
+                        </TableCell>
 
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
+                        <TableCell>{area.city}</TableCell>
 
-              </table>
-            </div>
-          )}
-        </section>
+                        <TableCell className="max-w-xs truncate">
+                          {area.description}
+                        </TableCell>
+
+                        <TableCell>
+                          <Badge
+                            variant={
+                              area.status === "Active"
+                                ? "default"
+                                : "secondary"
+                            }
+                          >
+                            {area.status}
+                          </Badge>
+                        </TableCell>
+
+                        <TableCell>
+                          <div className="flex justify-end gap-2">
+
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleEdit(area)}
+                            >
+                              <Pencil className="mr-1 size-4" />
+                              Edit
+                            </Button>
+
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => handleDelete(area._id)}
+                            >
+                              <Trash2 className="mr-1 size-4" />
+                              Delete
+                            </Button>
+
+                          </div>
+                        </TableCell>
+
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+
+              </div>
+            )}
+
+          </CardContent>
+        </Card>
 
       </div>
     </main>
