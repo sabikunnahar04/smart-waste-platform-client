@@ -1,11 +1,32 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+
 export default function DashboardPage() {
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await authClient.signOut();
+    router.push("/login");
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-8">
-      <h1 className="text-3xl font-bold text-green-800">
-        Customer Dashboard
-      </h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold text-green-800">
+          Customer Dashboard
+        </h1>
 
-      <p className="mt-2 text-gray-600">
+        <button
+          onClick={handleLogout}
+          className="rounded-lg bg-red-600 px-5 py-2 text-white hover:bg-red-700"
+        >
+          Logout
+        </button>
+      </div>
+
+      <p className="mt-4 text-gray-600">
         Welcome to Smart Waste Collection & Recycling Platform!
       </p>
     </div>
