@@ -1,3 +1,4 @@
+
 import { authClient } from "./auth-client";
 
 const API_URL = "http://localhost:5000/api";
@@ -9,14 +10,35 @@ export const apiRequest = async (endpoint, options = {}) => {
     throw new Error("Please login first!");
   }
 
+  const headers = new Headers(options.headers);
+
+  headers.set("Authorization", `Bearer ${data.token}`);
+
+  if (
+    typeof FormData !== "undefined" &&
+    options.body instanceof FormData
+  ) {
+    headers.delete("Content-Type");
+  } else {
+    headers.set("Content-Type", "application/json");
+  }
+
   const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${data.token}`,
-      ...options.headers,
-    },
+    headers,
   });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Something went wrong!");
+  }
+
+  return result;
+};
+
+export const publicApiRequest = async (endpoint) => {
+  const response = await fetch(`${API_URL}${endpoint}`);
 
   const result = await response.json();
 

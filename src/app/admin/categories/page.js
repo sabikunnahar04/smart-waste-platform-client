@@ -38,6 +38,7 @@ import {
   CheckCircle,
   XCircle,
 } from "lucide-react";
+import Image from "next/image";
 
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState([]);
@@ -46,16 +47,16 @@ export default function AdminCategoriesPage() {
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [imageFile, setImageFile] = useState(null);
+  const [currentImage, setCurrentImage] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    image: "",
     pricePerKg: "",
     isActive: true,
   });
 
-  // Fetch categories
   const fetchCategories = useCallback(async () => {
     try {
       const result = await apiRequest("/admin/categories");
@@ -67,7 +68,6 @@ export default function AdminCategoriesPage() {
     }
   }, []);
 
-  // Load categories when page opens
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchCategories();
@@ -76,7 +76,6 @@ export default function AdminCategoriesPage() {
     return () => clearTimeout(timer);
   }, [fetchCategories]);
 
-  // Handle form input
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -86,20 +85,52 @@ export default function AdminCategoriesPage() {
     });
   };
 
-  // Reset form
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Only JPG, PNG and WebP images are allowed!");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must be less than 5 MB!");
+      e.target.value = "";
+      return;
+    }
+
+    setError("");
+    setImageFile(file);
+  };
+
   const resetForm = () => {
     setFormData({
       name: "",
       description: "",
-      image: "",
       pricePerKg: "",
       isActive: true,
     });
 
+    setImageFile(null);
+    setCurrentImage("");
     setEditingId(null);
+
+    const imageInput = document.getElementById("image");
+
+    if (imageInput) {
+      imageInput.value = "";
+    }
   };
 
-  // Create or update category
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -108,22 +139,34 @@ export default function AdminCategoriesPage() {
     setSaving(true);
 
     try {
-      const payload = {
-        ...formData,
-        pricePerKg: Number(formData.pricePerKg),
-      };
+      if (!editingId && !imageFile) {
+        setError("Please select a category image!");
+        setSaving(false);
+        return;
+      }
+
+      const payload = new FormData();
+
+      payload.append("name", formData.name);
+      payload.append("description", formData.description);
+      payload.append("pricePerKg", formData.pricePerKg);
+      payload.append("isActive", String(formData.isActive));
+
+      if (imageFile) {
+        payload.append("image", imageFile);
+      }
 
       if (editingId) {
         await apiRequest(`/admin/categories/${editingId}`, {
           method: "PATCH",
-          body: JSON.stringify(payload),
+          body: payload,
         });
 
         setMessage("Category updated successfully!");
       } else {
         await apiRequest("/admin/categories", {
           method: "POST",
-          body: JSON.stringify(payload),
+          body: payload,
         });
 
         setMessage("Category created successfully!");
@@ -138,23 +181,23 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  // Edit category
   const handleEdit = (category) => {
     setEditingId(category._id);
 
     setFormData({
       name: category.name,
       description: category.description,
-      image: category.image,
       pricePerKg: String(category.pricePerKg),
       isActive: category.isActive,
     });
+
+    setCurrentImage(category.image);
+    setImageFile(null);
 
     setMessage("");
     setError("");
   };
 
-  // Delete category
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this category?"
@@ -191,7 +234,6 @@ export default function AdminCategoriesPage() {
   return (
     <div className="space-y-6 p-4 md:p-8">
 
-      {/* Page heading */}
       <div>
         <div className="flex items-center gap-2">
           <Tags className="h-7 w-7 text-primary" />
@@ -206,7 +248,6 @@ export default function AdminCategoriesPage() {
         </p>
       </div>
 
-      {/* Messages */}
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {error}
@@ -219,7 +260,6 @@ export default function AdminCategoriesPage() {
         </div>
       )}
 
-      {/* Summary cards */}
       <div className="grid gap-4 sm:grid-cols-3">
 
         <Card>
@@ -227,7 +267,6 @@ export default function AdminCategoriesPage() {
             <CardTitle className="text-sm font-medium">
               Total Categories
             </CardTitle>
-
             <Package className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
 
@@ -235,7 +274,6 @@ export default function AdminCategoriesPage() {
             <div className="text-2xl font-bold">
               {categories.length}
             </div>
-
             <p className="text-xs text-muted-foreground">
               All waste categories
             </p>
@@ -247,7 +285,6 @@ export default function AdminCategoriesPage() {
             <CardTitle className="text-sm font-medium">
               Active Categories
             </CardTitle>
-
             <CheckCircle className="h-5 w-5 text-green-600" />
           </CardHeader>
 
@@ -255,7 +292,6 @@ export default function AdminCategoriesPage() {
             <div className="text-2xl font-bold">
               {activeCategories}
             </div>
-
             <p className="text-xs text-muted-foreground">
               Available for collection
             </p>
@@ -267,7 +303,6 @@ export default function AdminCategoriesPage() {
             <CardTitle className="text-sm font-medium">
               Inactive Categories
             </CardTitle>
-
             <XCircle className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
 
@@ -275,7 +310,6 @@ export default function AdminCategoriesPage() {
             <div className="text-2xl font-bold">
               {inactiveCategories}
             </div>
-
             <p className="text-xs text-muted-foreground">
               Currently unavailable
             </p>
@@ -284,7 +318,6 @@ export default function AdminCategoriesPage() {
 
       </div>
 
-      {/* Category form */}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
@@ -296,7 +329,7 @@ export default function AdminCategoriesPage() {
           </div>
 
           <CardDescription>
-            Enter the category information and price per kilogram.
+            Enter category information and upload its image.
           </CardDescription>
         </CardHeader>
 
@@ -356,18 +389,43 @@ export default function AdminCategoriesPage() {
 
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="image">
-                  Category Image URL
+                  Category Image
                 </Label>
 
                 <Input
                   id="image"
-                  name="image"
-                  type="url"
-                  value={formData.image}
-                  onChange={handleChange}
-                  placeholder="Enter image URL"
-                  required
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageChange}
+                  required={!editingId}
                 />
+
+                <p className="text-xs text-muted-foreground">
+                  JPG, PNG or WebP. Maximum size: 5 MB.
+                </p>
+
+                {currentImage && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">
+                      Current Image
+                    </p>
+
+                   <Image
+  src={currentImage}
+  alt="Current category"
+  width={96}
+  height={96}
+  unoptimized
+  className="h-24 w-24 rounded-lg border object-cover"
+/>
+                  </div>
+                )}
+
+                {imageFile && (
+                  <p className="text-sm text-green-600">
+                    Selected: {imageFile.name}
+                  </p>
+                )}
               </div>
 
             </div>
@@ -415,7 +473,6 @@ export default function AdminCategoriesPage() {
         </CardContent>
       </Card>
 
-      {/* Category list */}
       <Card>
         <CardHeader>
           <CardTitle>
