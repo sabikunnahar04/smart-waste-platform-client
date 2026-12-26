@@ -1,0 +1,211 @@
+"use client";
+
+import { useEffect, useState, Suspense } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import { apiRequest } from "@/lib/api";
+
+function RequestDetailsContent() {
+  const params = useParams();
+
+  const [request, setRequest] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchRequest = async () => {
+      try {
+        const result = await apiRequest(
+          `/customer/requests/${params.id}`
+        );
+
+        setRequest(result.data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (params.id) {
+      fetchRequest();
+    }
+  }, [params.id]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-gray-600">Loading request details...</p>
+      </div>
+    );
+  }
+
+  if (error || !request) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+        <p className="text-red-600">
+          {error || "Request not found!"}
+        </p>
+
+        <Link
+          href="/dashboard/requests"
+          className="rounded-lg bg-green-700 px-5 py-2 text-white"
+        >
+          Back to My Requests
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-50 px-4 py-10">
+      <div className="mx-auto max-w-4xl">
+        <Link
+          href="/dashboard/requests"
+          className="mb-6 inline-block text-green-700 hover:underline"
+        >
+          ← Back to My Requests
+        </Link>
+
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-green-800">
+                Request Details
+              </h1>
+
+              <p className="mt-1 text-sm text-gray-500">
+                {request.requestNumber}
+              </p>
+            </div>
+
+            <span className="rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">
+              {request.status}
+            </span>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <p className="text-sm text-gray-500">Customer Name</p>
+              <p className="font-medium">{request.customer?.name}</p>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-500">Phone</p>
+              <p className="font-medium">
+                {request.customer?.phone || "Not provided"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-500">Pickup Address</p>
+              <p className="font-medium">{request.pickupAddress}</p>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-500">City</p>
+              <p className="font-medium">{request.city}</p>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-500">Area</p>
+              <p className="font-medium">{request.area?.name}</p>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-500">Preferred Date</p>
+              <p className="font-medium">
+                {new Date(request.preferredDate).toLocaleDateString()}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-500">Preferred Time</p>
+              <p className="font-medium">{request.preferredTimeSlot}</p>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-500">Payment Status</p>
+              <p className="font-medium">{request.paymentStatus}</p>
+            </div>
+          </div>
+
+          <div className="my-7 border-t" />
+
+          <h2 className="mb-4 text-lg font-semibold text-green-800">
+            Selected Waste Categories
+          </h2>
+
+          <div className="space-y-3">
+            {request.categories?.map((category, index) => (
+              <div
+                key={index}
+                className="flex flex-wrap justify-between gap-3 rounded-lg bg-gray-50 p-4"
+              >
+                <div>
+                  <p className="font-medium">
+                    {category.categoryName}
+                  </p>
+
+                  <p className="text-sm text-gray-500">
+                    Estimated Weight: {category.estimatedWeight} kg
+                  </p>
+                </div>
+
+                <div className="text-right">
+                  <p className="font-medium">
+                    ৳{category.pricePerKg} / kg
+                  </p>
+
+                  <p className="text-sm text-gray-500">
+                    ৳{category.estimatedFee}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="my-7 border-t" />
+
+          <div className="flex justify-between text-lg font-bold">
+            <span>Estimated Total Fee</span>
+
+            <span className="text-green-700">
+              ৳{request.estimatedTotalFee}
+            </span>
+          </div>
+
+          {request.description && (
+            <div className="mt-6">
+              <p className="text-sm text-gray-500">Description</p>
+              <p className="mt-1">{request.description}</p>
+            </div>
+          )}
+
+          {request.instructions && (
+            <div className="mt-4">
+              <p className="text-sm text-gray-500">
+                Pickup Instructions
+              </p>
+              <p className="mt-1">{request.instructions}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default function RequestDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          Loading request details...
+        </div>
+      }
+    >
+      <RequestDetailsContent />
+    </Suspense>
+  );
+}
