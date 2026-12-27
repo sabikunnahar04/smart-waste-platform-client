@@ -64,6 +64,10 @@ function OperatorRequestDetailsContent() {
   const [scheduleError, setScheduleError] = useState("");
   const [scheduleSuccess, setScheduleSuccess] = useState("");
 
+  const [collectionLoading, setCollectionLoading] = useState(false);
+  const [collectionError, setCollectionError] = useState("");
+  const [collectionSuccess, setCollectionSuccess] = useState("");
+
   // Fetch request details
   useEffect(() => {
     let isMounted = true;
@@ -118,11 +122,49 @@ function OperatorRequestDetailsContent() {
       setRequest(response.data);
       setScheduleSuccess("Pickup scheduled successfully!");
     } catch (err) {
-      setScheduleError(
-        err.message || "Failed to schedule pickup!"
-      );
+      setScheduleError(err.message || "Failed to schedule pickup!");
     } finally {
       setScheduleLoading(false);
+    }
+  };
+
+  // Record Waste Collection
+  const handleCollection = async (e) => {
+    e.preventDefault();
+
+    try {
+      setCollectionLoading(true);
+      setCollectionError("");
+      setCollectionSuccess("");
+
+      const formData = new FormData(e.currentTarget);
+
+      const collectionCategories = categories.map((category) => ({
+        categoryId: String(category.categoryId),
+        actualWeight: Number(
+          formData.get(`actualWeight-${category.categoryId}`)
+        ),
+      }));
+
+      const response = await apiRequest(
+        `/operator/requests/${id}/collect`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            categories: collectionCategories,
+            collectionNotes: formData.get("collectionNotes"),
+          }),
+        }
+      );
+
+      setRequest(response.data);
+      setCollectionSuccess("Waste collection recorded successfully!");
+    } catch (err) {
+      setCollectionError(
+        err.message || "Failed to record waste collection!"
+      );
+    } finally {
+      setCollectionLoading(false);
     }
   };
 
@@ -231,7 +273,7 @@ function OperatorRequestDetailsContent() {
         </div>
       </div>
 
-      {/* Schedule Pickup */}
+     
       {request.status === "APPROVED" && (
         <Card>
           <CardHeader>
@@ -247,7 +289,6 @@ function OperatorRequestDetailsContent() {
 
           <CardContent>
             <form onSubmit={handleSchedulePickup} className="space-y-4">
-
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="scheduledDate">Pickup Date</Label>
@@ -306,7 +347,7 @@ function OperatorRequestDetailsContent() {
       )}
 
       {/* Scheduled Pickup Information */}
-      {request.status === "SCHEDULED" && (
+      {request.scheduledDate && (
         <Card>
           <CardHeader>
             <CardTitle className="text-green-800">
@@ -333,6 +374,123 @@ function OperatorRequestDetailsContent() {
           </CardContent>
         </Card>
       )}
+
+     
+      {request.status === "SCHEDULED" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Recycle className="text-green-700" size={20} />
+              Record Waste Collection
+            </CardTitle>
+            <CardDescription>
+              Enter the actual collected weight for each waste category.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent>
+            <form onSubmit={handleCollection} className="space-y-5">
+              {categories.map((category, index) => (
+                <div
+                  key={category.categoryId || index}
+                  className="space-y-3 rounded-lg border p-4"
+                >
+                  <div>
+                    <h3 className="font-semibold text-gray-800">
+                      {category.name ||
+                        category.categoryName ||
+                        "Waste Category"}
+                    </h3>
+                    <p className="text-sm text-gray-500">
+                      Estimated Weight:{" "}
+                      {category.estimatedWeight ?? category.weight ?? 0} kg
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor={`actualWeight-${category.categoryId}`}>
+                      Actual Weight (kg)
+                    </Label>
+                    <Input
+                      id={`actualWeight-${category.categoryId}`}
+                      name={`actualWeight-${category.categoryId}`}
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      placeholder="Enter actual weight"
+                      required
+                    />
+                  </div>
+                </div>
+              ))}
+
+              <div className="space-y-2">
+                <Label htmlFor="collectionNotes">
+                  Collection Notes (Optional)
+                </Label>
+                <textarea
+                  id="collectionNotes"
+                  name="collectionNotes"
+                  rows={3}
+                  placeholder="Enter collection notes..."
+                  className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-green-700"
+                />
+              </div>
+
+              {collectionError && (
+                <p className="text-sm font-medium text-red-600">
+                  {collectionError}
+                </p>
+              )}
+
+              {collectionSuccess && (
+                <p className="text-sm font-medium text-green-700">
+                  {collectionSuccess}
+                </p>
+              )}
+
+              <Button
+                type="submit"
+                disabled={collectionLoading || categories.length === 0}
+                className="bg-green-700 hover:bg-green-800"
+              >
+                {collectionLoading ? "Saving Collection..." : "Submit Collection"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : request.actualTotalWeight != null ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Recycle className="text-green-700" size={20} />
+              Collection Information
+            </CardTitle>
+            <CardDescription>
+              Actual collection details and final fee.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="grid gap-5 sm:grid-cols-2">
+            <InfoItem
+              icon={Weight}
+              label="Actual Weight"
+              value={`${request.actualTotalWeight} kg`}
+            />
+            <InfoItem
+              icon={CalendarDays}
+              label="Collection Date"
+              value={formatDate(request.collectedAt || request.collectionDate)}
+            />
+            <InfoItem
+              icon={CreditCard}
+              label="Final Fee"
+              value={`৳${request.finalFee}`}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
 
       {/* Customer and Pickup Information */}
       <div className="grid gap-6 lg:grid-cols-2">
@@ -524,48 +682,6 @@ function OperatorRequestDetailsContent() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Collection Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Recycle className="text-green-700" size={20} />
-            Collection Information
-          </CardTitle>
-
-          <CardDescription>
-            Collection details will be available after the pickup process.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="grid gap-5 sm:grid-cols-2">
-          <InfoItem
-            icon={Weight}
-            label="Actual Weight"
-            value={
-              request.actualTotalWeight != null
-                ? `${request.actualTotalWeight} kg`
-                : "Not collected yet"
-            }
-          />
-
-          <InfoItem
-            icon={CalendarDays}
-            label="Collection Date"
-            value={formatDate(request.collectionDate)}
-          />
-
-          <InfoItem
-            icon={CreditCard}
-            label="Final Fee"
-            value={
-              request.finalFee != null
-                ? `৳${request.finalFee}`
-                : "Not calculated yet"
-            }
-          />
-        </CardContent>
-      </Card>
     </div>
   );
 }
