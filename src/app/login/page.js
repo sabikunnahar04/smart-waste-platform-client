@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -39,9 +40,29 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard");
+      // Get logged-in user's session
+      const { data: sessionData, error: sessionError } =
+        await authClient.getSession();
+
+      if (sessionError || !sessionData?.user) {
+        setError("Unable to get user information. Please try again.");
+        return;
+      }
+
+      const role = sessionData.user.role;
+
+      // Redirect according to user role
+      if (role === "Admin") {
+        router.replace("/admin/dashboard");
+      } else if (role === "Operator") {
+        router.replace("/operator/dashboard");
+      } else if (role === "Customer") {
+        router.replace("/dashboard");
+      } else {
+        setError("Your account role is not recognized.");
+      }
     } catch (err) {
-      setError("Login failed. Please try again.");
+      setError(err.message || "Login failed. Please try again.");
     } finally {
       setLoading(false);
     }
