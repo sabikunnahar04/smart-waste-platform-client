@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -31,7 +31,7 @@ const menuItems = [
   },
 ];
 
-export default function OperatorLayout({ children }) {
+function OperatorLayoutContent({ children }) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -66,6 +66,7 @@ export default function OperatorLayout({ children }) {
           <h2 className="text-xl font-bold text-[#245C45]">
             Smart Waste
           </h2>
+
           <p className="mt-1 text-sm text-gray-500">
             Operator Panel
           </p>
@@ -74,7 +75,11 @@ export default function OperatorLayout({ children }) {
         <nav className="flex-1 space-y-2 p-4">
           {menuItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+
+            const active =
+              pathname === item.href ||
+              (item.href !== "/operator/dashboard" &&
+                pathname.startsWith(`${item.href}/`));
 
             return (
               <Link
@@ -82,7 +87,7 @@ export default function OperatorLayout({ children }) {
                 href={item.href}
                 onClick={() => setIsOpen(false)}
                 className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
-                  isActive
+                  active
                     ? "bg-[#245C45] text-white"
                     : "text-gray-600 hover:bg-green-50 hover:text-[#245C45]"
                 }`}
@@ -97,6 +102,7 @@ export default function OperatorLayout({ children }) {
         <div className="border-t p-4">
           <Link
             href="/"
+            onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-[#245C45]"
           >
             <Home size={19} />
@@ -110,5 +116,21 @@ export default function OperatorLayout({ children }) {
         {children}
       </main>
     </div>
+  );
+}
+
+export default function OperatorLayout({ children }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-gray-50">
+          Loading Operator Panel...
+        </div>
+      }
+    >
+      <OperatorLayoutContent>
+        {children}
+      </OperatorLayoutContent>
+    </Suspense>
   );
 }
