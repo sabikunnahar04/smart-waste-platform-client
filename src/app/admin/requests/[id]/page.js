@@ -13,14 +13,23 @@ import {
   Package,
   CreditCard,
   ClipboardList,
+  CheckCircle,
+  XCircle,
 } from "lucide-react";
 
 function AdminRequestDetailsContent() {
   const { id } = useParams();
 
   const [request, setRequest] = useState(null);
+  const [operators, setOperators] = useState([]);
+  const [selectedOperator, setSelectedOperator] = useState("");
+  const [rejectionReason, setRejectionReason] = useState("");
+
   const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const fetchRequest = useCallback(async () => {
     try {
@@ -36,13 +45,116 @@ function AdminRequestDetailsContent() {
     }
   }, [id]);
 
+  const fetchOperators = useCallback(async () => {
+    try {
+      const result = await apiRequest("/admin/operators");
+
+      const activeOperators = (result.data || []).filter(
+        (operator) =>
+          operator.role === "Operator" && operator.isActive === true
+      );
+
+      setOperators(activeOperators);
+
+      if (activeOperators.length > 0) {
+        setSelectedOperator((current) =>
+          current || activeOperators[0]._id
+        );
+      }
+    } catch (err) {
+      setActionError(
+        err.message || "Failed to load active operators!"
+      );
+    }
+  }, []);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchRequest();
+      fetchOperators();
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [fetchRequest]);
+  }, [fetchRequest, fetchOperators]);
+
+  const handleApprove = async () => {
+    if (!selectedOperator) {
+      setActionError("Please select an active operator!");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Are you sure you want to approve this request and assign the selected operator?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setActionLoading(true);
+      setActionError("");
+      setSuccess("");
+
+      const result = await apiRequest(
+        `/admin/requests/${id}/approve`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            operatorId: selectedOperator,
+          }),
+        }
+      );
+
+      setRequest(result.data);
+      setSuccess(
+        "Request approved and operator assigned successfully!"
+      );
+    } catch (err) {
+      setActionError(
+        err.message || "Failed to approve request!"
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!rejectionReason.trim()) {
+      setActionError("Please provide a rejection reason!");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Are you sure you want to reject this request?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setActionLoading(true);
+      setActionError("");
+      setSuccess("");
+
+      const result = await apiRequest(
+        `/admin/requests/${id}/reject`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            reason: rejectionReason,
+          }),
+        }
+      );
+
+      setRequest(result.data);
+      setSuccess("Request rejected successfully!");
+      setRejectionReason("");
+    } catch (err) {
+      setActionError(
+        err.message || "Failed to reject request!"
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -318,6 +430,118 @@ function AdminRequestDetailsContent() {
           </div>
         </div>
       </div>
+
+      {/* Approve / Reject Section */}
+      {request.status === "REQUESTED" && (
+        <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <h2 className="mb-4 text-lg font-semibold text-gray-800">
+            Manage Request
+          </h2>
+
+          {actionError && (
+            <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+              {actionError}
+            </p>
+          )}
+
+          {success && (
+            <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">
+              {success}
+            </p>
+          )}
+
+          {/* Approve and Assign */}
+          <div className="space-y-3">
+            <h3 className="font-medium text-gray-700">
+              Assign an Operator
+            </h3>
+
+            <select
+              value={selectedOperator}
+              onChange={(e) => setSelectedOperator(e.target.value)}
+              disabled={actionLoading || operators.length === 0}
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-green-600"
+            >
+              <option value="">Select an active operator</option>
+
+              {operators.map((operator) => (
+                <option key={operator._id} value={operator._id}>
+                  {operator.name} - {operator.email}
+                </option>
+              ))}
+            </select>
+
+            {operators.length === 0 && (
+              <p className="text-sm text-red-500">
+                No active operators available.
+              </p>
+            )}
+
+            <button
+              onClick={handleApprove}
+              disabled={actionLoading || !selectedOperator}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-700 px-5 py-3 font-medium text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {actionLoading ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : (
+                <CheckCircle size={18} />
+              )}
+              Approve & Assign Operator
+            </button>
+          </div>
+
+          <div className="my-6 border-t" />
+
+          {/* Reject Request */}
+          <div className="space-y-3">
+            <h3 className="font-medium text-gray-700">
+              Reject Request
+            </h3>
+
+            <textarea
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              placeholder="Write the reason for rejecting this request..."
+              rows={3}
+              disabled={actionLoading}
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-red-500"
+            />
+
+            <button
+              onClick={handleReject}
+              disabled={actionLoading || !rejectionReason.trim()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-3 font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {actionLoading ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : (
+                <XCircle size={18} />
+              )}
+              Reject Request
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Existing Rejection Reason */}
+      {request.status === "REJECTED" && request.rejectionReason && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-5">
+          <h2 className="font-semibold text-red-700">
+            Rejection Reason
+          </h2>
+          <p className="mt-2 text-sm text-red-600">
+            {request.rejectionReason}
+          </p>
+        </div>
+      )}
+
+      {/* Action Messages after status change */}
+      {request.status !== "REQUESTED" && success && (
+        <p className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
+          {success}
+        </p>
+      )}
 
     </div>
   );
