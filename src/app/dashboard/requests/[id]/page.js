@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
@@ -11,6 +12,8 @@ function RequestDetailsContent() {
   const [request, setRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
 
   useEffect(() => {
     const fetchRequest = async () => {
@@ -31,6 +34,29 @@ function RequestDetailsContent() {
       fetchRequest();
     }
   }, [params.id]);
+
+  const handlePayment = async () => {
+    try {
+      setPaymentLoading(true);
+      setPaymentError("");
+
+      const result = await apiRequest(
+        `/customer/payments/${params.id}/checkout`,
+        {
+          method: "POST",
+        }
+      );
+
+      if (!result.data?.url) {
+        throw new Error("Stripe Checkout URL not found!");
+      }
+
+      window.location.href = result.data.url;
+    } catch (err) {
+      setPaymentError(err.message);
+      setPaymentLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -150,6 +176,12 @@ function RequestDetailsContent() {
                   <p className="text-sm text-gray-500">
                     Estimated Weight: {category.estimatedWeight} kg
                   </p>
+
+                  {category.actualWeight !== undefined && (
+                    <p className="text-sm text-green-700">
+                      Actual Weight: {category.actualWeight} kg
+                    </p>
+                  )}
                 </div>
 
                 <div className="text-right">
@@ -160,6 +192,12 @@ function RequestDetailsContent() {
                   <p className="text-sm text-gray-500">
                     ৳{category.estimatedFee}
                   </p>
+
+                  {category.finalFee !== undefined && (
+                    <p className="text-sm font-medium text-green-700">
+                      Final Fee: ৳{category.finalFee}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
@@ -174,6 +212,43 @@ function RequestDetailsContent() {
               ৳{request.estimatedTotalFee}
             </span>
           </div>
+
+          {request.finalFee !== undefined && (
+            <div className="mt-4 flex justify-between text-xl font-bold">
+              <span>Final Total Fee</span>
+
+              <span className="text-green-700">
+                ৳{request.finalFee}
+              </span>
+            </div>
+          )}
+
+          {request.status === "AWAITING_PAYMENT" &&
+            request.paymentStatus !== "PAID" && (
+              <div className="mt-7 border-t pt-6">
+                {paymentError && (
+                  <p className="mb-3 text-sm text-red-600">
+                    {paymentError}
+                  </p>
+                )}
+
+                <button
+                  onClick={handlePayment}
+                  disabled={paymentLoading}
+                  className="w-full rounded-lg bg-green-700 px-6 py-3 font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {paymentLoading
+                    ? "Redirecting to Payment..."
+                    : "Pay Now"}
+                </button>
+              </div>
+            )}
+
+          {request.paymentStatus === "PAID" && (
+            <p className="mt-7 rounded-lg bg-green-50 p-4 text-center font-semibold text-green-700">
+              Payment Completed Successfully!
+            </p>
+          )}
 
           {request.description && (
             <div className="mt-6">

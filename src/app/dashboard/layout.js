@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -25,7 +25,7 @@ const menuItems = [
   { title: "My Profile", href: "/dashboard/profile", icon: UserRound },
 ];
 
-export default function CustomerLayout({ children }) {
+function CustomerLayoutContent({ children }) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -107,7 +107,17 @@ export default function CustomerLayout({ children }) {
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 pt-14 lg:pt-0">{children}</main>
+      <main className="min-w-0 flex-1 pt-14 lg:pt-0">
+        {children}
+      </main>
     </div>
+  );
+}
+
+export default function CustomerLayout({ children }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+      <CustomerLayoutContent>{children}</CustomerLayoutContent>
+    </Suspense>
   );
 }
