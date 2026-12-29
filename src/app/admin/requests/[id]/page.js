@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -15,6 +14,7 @@ import {
   ClipboardList,
   CheckCircle,
   XCircle,
+  Recycle,
 } from "lucide-react";
 
 function AdminRequestDetailsContent() {
@@ -192,6 +192,16 @@ function AdminRequestDetailsContent() {
     0
   );
 
+  const hasRecyclingInfo =
+    request.recyclingStatus ||
+    request.recyclingNotes ||
+    categories.some(
+      (category) =>
+        category.recyclableWeight !== undefined ||
+        category.nonRecyclableWeight !== undefined ||
+        category.recyclingStatus !== undefined
+    );
+
   const formatDate = (date) => {
     if (!date) return "Not available";
 
@@ -361,6 +371,97 @@ function AdminRequestDetailsContent() {
           </p>
         )}
       </div>
+
+      {/* Recycling Information */}
+      {hasRecyclingInfo && (
+        <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-800">
+            <Recycle size={20} className="text-green-700" />
+            Recycling Information
+          </h2>
+
+          {request.recyclingStatus && (
+            <div className="mb-4">
+              <p className="text-sm text-gray-500">
+                Overall Recycling Status
+              </p>
+              <span className="mt-1 inline-block rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
+                {request.recyclingStatus}
+              </span>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            {categories.map((category, index) => {
+              const hasCategoryRecyclingInfo =
+                category.recyclingStatus !== undefined ||
+                category.recyclableWeight !== undefined ||
+                category.nonRecyclableWeight !== undefined;
+
+              if (!hasCategoryRecyclingInfo) return null;
+
+              return (
+                <div
+                  key={index}
+                  className="rounded-lg border border-gray-200 p-4"
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold text-gray-800">
+                      {category.categoryName || "Waste Category"}
+                    </h3>
+
+                    {category.recyclingStatus && (
+                      <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
+                        {category.recyclingStatus}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <p className="text-sm text-gray-500">
+                        Actual Weight
+                      </p>
+                      <p className="font-medium">
+                        {category.actualWeight ?? 0} KG
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-sm text-gray-500">
+                        Recyclable Weight
+                      </p>
+                      <p className="font-medium text-green-700">
+                        {category.recyclableWeight ?? 0} KG
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-sm text-gray-500">
+                        Non-Recyclable Weight
+                      </p>
+                      <p className="font-medium">
+                        {category.nonRecyclableWeight ?? 0} KG
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {request.recyclingNotes && (
+            <div className="mt-4 rounded-lg bg-gray-50 p-4">
+              <p className="text-sm text-gray-500">
+                Recycling Notes
+              </p>
+              <p className="mt-1 text-gray-800">
+                {request.recyclingNotes}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Fee and Payment */}
       <div className="rounded-xl border bg-white p-5 shadow-sm">
