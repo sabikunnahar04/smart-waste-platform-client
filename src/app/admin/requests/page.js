@@ -13,6 +13,9 @@ export default function AdminRequestsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
   const [paymentStatus, setPaymentStatus] = useState("ALL");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const itemsPerPage = 5;
 
   // Fetch all requests
   const fetchRequests = useCallback(async () => {
@@ -53,6 +56,24 @@ export default function AdminRequestsPage() {
     return matchesSearch && matchesStatus && matchesPaymentStatus;
   });
 
+  // Pagination
+  const totalPages = Math.ceil(filteredRequests.length / itemsPerPage);
+
+  const startIndex = (currentPage - 1) * itemsPerPage;
+
+  const paginatedRequests = filteredRequests.slice(
+    startIndex,
+    startIndex + itemsPerPage
+  );
+
+  const startItem =
+    filteredRequests.length === 0 ? 0 : startIndex + 1;
+
+  const endItem = Math.min(
+    startIndex + itemsPerPage,
+    filteredRequests.length
+  );
+
   // Request status color
   const getStatusColor = (status) => {
     switch (status) {
@@ -83,7 +104,24 @@ export default function AdminRequestsPage() {
   const handleRefresh = () => {
     setLoading(true);
     setError("");
+    setCurrentPage(1);
     fetchRequests();
+  };
+
+  // Reset page when search or filters change
+  const handleSearchChange = (value) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
+
+  const handleStatusChange = (value) => {
+    setStatus(value);
+    setCurrentPage(1);
+  };
+
+  const handlePaymentStatusChange = (value) => {
+    setPaymentStatus(value);
+    setCurrentPage(1);
   };
 
   return (
@@ -132,14 +170,14 @@ export default function AdminRequestsPage() {
               type="text"
               placeholder="Search request number or customer..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full rounded-lg border bg-background py-2.5 pl-10 pr-3 text-sm outline-none focus:border-primary"
             />
           </div>
 
           <select
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => handleStatusChange(e.target.value)}
             className="rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           >
             <option value="ALL">All Request Status</option>
@@ -156,7 +194,7 @@ export default function AdminRequestsPage() {
 
           <select
             value={paymentStatus}
-            onChange={(e) => setPaymentStatus(e.target.value)}
+            onChange={(e) => handlePaymentStatusChange(e.target.value)}
             className="rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           >
             <option value="ALL">All Payment Status</option>
@@ -199,105 +237,139 @@ export default function AdminRequestsPage() {
               No matching requests found!
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
 
-                <thead className="bg-muted/50 text-muted-foreground">
-                  <tr>
-                    <th className="whitespace-nowrap px-4 py-3">
-                      Request Number
-                    </th>
-                    <th className="whitespace-nowrap px-4 py-3">
-                      Customer
-                    </th>
-                    <th className="whitespace-nowrap px-4 py-3">
-                      Categories
-                    </th>
-                    <th className="whitespace-nowrap px-4 py-3">
-                      Estimated Fee
-                    </th>
-                    <th className="whitespace-nowrap px-4 py-3">
-                      Request Status
-                    </th>
-                    <th className="whitespace-nowrap px-4 py-3">
-                      Payment
-                    </th>
-                    <th className="whitespace-nowrap px-4 py-3">
-                      Date
-                    </th>
-                    <th className="whitespace-nowrap px-4 py-3">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y">
-                  {filteredRequests.map((request) => (
-                    <tr key={request._id} className="hover:bg-muted/30">
-
-                      <td className="whitespace-nowrap px-4 py-4 font-medium text-primary">
-                        {request.requestNumber}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-4">
-                        <p className="font-medium">
-                          {request.customer?.name || "N/A"}
-                        </p>
-
-                        <p className="text-xs text-muted-foreground">
-                          {request.customer?.email || ""}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-4">
-                        {request.categories?.map((category, index) => (
-                          <span
-                            key={index}
-                            className="block whitespace-nowrap"
-                          >
-                            {category.categoryName}
-                          </span>
-                        ))}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-4">
-                        ৳{request.estimatedTotalFee ?? 0}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-4">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-medium ${getStatusColor(request.status)}`}
-                        >
-                          {request.status}
-                        </span>
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-4">
-                        {request.paymentStatus}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">
-                        {request.createdAt
-                          ? new Date(request.createdAt).toLocaleDateString()
-                          : "N/A"}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-4">
-                        <Link
-                          href={`/admin/requests/${request._id}`}
-                          className="inline-flex items-center gap-2 rounded-lg border border-green-200 px-3 py-2 text-xs font-medium text-green-700 hover:bg-green-50"
-                        >
-                          <Eye size={15} />
-                          Details
-                        </Link>
-                      </td>
-
+                  <thead className="bg-muted/50 text-muted-foreground">
+                    <tr>
+                      <th className="whitespace-nowrap px-4 py-3">
+                        Request Number
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3">
+                        Customer
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3">
+                        Categories
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3">
+                        Estimated Fee
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3">
+                        Request Status
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3">
+                        Payment
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3">
+                        Date
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3">
+                        Action
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
+                  </thead>
 
-              </table>
-            </div>
+                  <tbody className="divide-y">
+                    {paginatedRequests.map((request) => (
+                      <tr key={request._id} className="hover:bg-muted/30">
+
+                        <td className="whitespace-nowrap px-4 py-4 font-medium text-primary">
+                          {request.requestNumber}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-4">
+                          <p className="font-medium">
+                            {request.customer?.name || "N/A"}
+                          </p>
+
+                          <p className="text-xs text-muted-foreground">
+                            {request.customer?.email || ""}
+                          </p>
+                        </td>
+
+                        <td className="px-4 py-4">
+                          {request.categories?.map((category, index) => (
+                            <span
+                              key={index}
+                              className="block whitespace-nowrap"
+                            >
+                              {category.categoryName}
+                            </span>
+                          ))}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-4">
+                          ৳{request.estimatedTotalFee ?? 0}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-4">
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-medium ${getStatusColor(request.status)}`}
+                          >
+                            {request.status}
+                          </span>
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-4">
+                          {request.paymentStatus}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">
+                          {request.createdAt
+                            ? new Date(request.createdAt).toLocaleDateString()
+                            : "N/A"}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-4">
+                          <Link
+                            href={`/admin/requests/${request._id}`}
+                            className="inline-flex items-center gap-2 rounded-lg border border-green-200 px-3 py-2 text-xs font-medium text-green-700 hover:bg-green-50"
+                          >
+                            <Eye size={15} />
+                            Details
+                          </Link>
+                        </td>
+
+                      </tr>
+                    ))}
+                  </tbody>
+
+                </table>
+              </div>
+
+              {/* Pagination */}
+              <div className="flex flex-col items-center justify-between gap-3 border-t p-4 sm:flex-row">
+
+                <p className="text-sm text-muted-foreground">
+                  Showing {startItem}–{endItem} of {filteredRequests.length} requests
+                </p>
+
+                <div className="flex items-center gap-2">
+
+                  <button
+                    onClick={() => setCurrentPage((prev) => prev - 1)}
+                    disabled={currentPage === 1}
+                    className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+
+                  <span className="text-sm font-medium">
+                    Page {currentPage} of {totalPages}
+                  </span>
+
+                  <button
+                    onClick={() => setCurrentPage((prev) => prev + 1)}
+                    disabled={currentPage === totalPages}
+                    className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+
+                </div>
+              </div>
+            </>
           )}
 
         </div>
