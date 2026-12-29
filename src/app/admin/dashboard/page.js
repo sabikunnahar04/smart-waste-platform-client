@@ -15,6 +15,7 @@ import {
   Recycle,
   Wallet,
   Loader2,
+  MapPin,
 } from "lucide-react";
 
 import {
@@ -134,6 +135,8 @@ export default function AdminDashboardPage() {
     count: item.count || 0,
   }));
 
+  const recyclingCenterStats = stats?.recyclingCenterStats || [];
+
   return (
     <div className="min-h-screen w-full bg-gray-50 p-4 md:p-8">
       {/* Page Heading */}
@@ -227,7 +230,7 @@ export default function AdminDashboardPage() {
                 <XAxis dataKey="category" />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="totalWeight" name="Estimated Weight (kg)" fill="#0891b2" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="totalWeight" name="Actual Collected Weight (kg)" fill="#0891b2" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : <EmptyChart />}
@@ -238,10 +241,10 @@ export default function AdminDashboardPage() {
           <h2 className="mb-5 text-lg font-semibold text-gray-800">
             Recycled vs Non-Recycled Waste
           </h2>
-          {recycledVsNonRecycled.length > 0 ? (
+          {recycledVsNonRecycled.some((item) => item.totalWeight > 0) ? (
             <ResponsiveContainer width="100%" height={280}>
               <PieChart>
-                <Pie data={recycledVsNonRecycled} dataKey="weight" nameKey="type" cx="50%" cy="50%" outerRadius={95} label>
+                <Pie data={recycledVsNonRecycled} dataKey="totalWeight" nameKey="type" cx="50%" cy="50%" outerRadius={95} label>
                   {recycledVsNonRecycled.map((item, index) => (
                     <Cell key={item.type || index} fill={COLORS[index % COLORS.length]} />
                   ))}
@@ -270,6 +273,65 @@ export default function AdminDashboardPage() {
             </ResponsiveContainer>
           ) : <EmptyChart />}
         </div>
+      </div>
+
+      {/* Recycling Center Performance */}
+      <div className="mt-8 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="mb-5 flex items-center gap-3">
+          <div className="rounded-xl bg-green-100 p-3 text-green-700">
+            <MapPin size={25} />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-gray-800">
+              Recycling Center Performance
+            </h2>
+            <p className="text-sm text-gray-500">
+              Waste processed by each recycling center
+            </p>
+          </div>
+        </div>
+
+        {recyclingCenterStats.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-162.5 text-left text-sm">
+              <thead className="border-b bg-gray-50 text-gray-600">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Recycling Center</th>
+                  <th className="px-4 py-3 font-semibold">Location</th>
+                  <th className="px-4 py-3 font-semibold">Requests</th>
+                  <th className="px-4 py-3 font-semibold">Recyclable (kg)</th>
+                  <th className="px-4 py-3 font-semibold">Non-Recyclable (kg)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recyclingCenterStats.map((center) => (
+                  <tr
+                    key={String(center.centerId)}
+                    className="border-b last:border-0 hover:bg-gray-50"
+                  >
+                    <td className="px-4 py-4 font-medium text-gray-800">
+                      {center.centerName || "Unknown"}
+                    </td>
+                    <td className="px-4 py-4 text-gray-600">
+                      {center.location || "N/A"}
+                    </td>
+                    <td className="px-4 py-4 text-gray-700">
+                      {center.totalRequests || 0}
+                    </td>
+                    <td className="px-4 py-4 font-medium text-green-700">
+                      {Number(center.totalRecyclableWeight || 0).toLocaleString()} kg
+                    </td>
+                    <td className="px-4 py-4 font-medium text-orange-700">
+                      {Number(center.totalNonRecyclableWeight || 0).toLocaleString()} kg
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyChart message="Recycling center data will appear after recycling information is saved" />
+        )}
       </div>
     </div>
   );
