@@ -10,6 +10,18 @@ import {
   ArrowRight,
   Truck,
   Sprout,
+  ShieldCheck,
+  Clock,
+  HeartHandshake,
+  ClipboardList,
+  CalendarCheck,
+  Scale,
+  CreditCard,
+  TreePine,
+  Droplets,
+  Earth,
+  CheckCircle,
+  Users,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { publicApiRequest } from "@/lib/api";
@@ -43,6 +55,92 @@ export default function Home() {
 
     fetchCategories();
   }, []);
+
+  const benefits = [
+    {
+      icon: Truck,
+      title: "Easy Pickup Requests",
+      description:
+        "Submit your waste collection request easily from your home.",
+    },
+    {
+      icon: Clock,
+      title: "Scheduled Collection",
+      description:
+        "Choose your preferred collection date and time.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Reliable Service",
+      description:
+        "Track your requests and stay updated throughout the process.",
+    },
+    {
+      icon: HeartHandshake,
+      title: "Responsible Recycling",
+      description:
+        "Support proper waste sorting and a cleaner environment.",
+    },
+  ];
+
+  const steps = [
+    {
+      icon: ClipboardList,
+      number: "01",
+      title: "Submit a Request",
+      description:
+        "Choose your waste categories, estimated weight, and pickup details.",
+    },
+    {
+      icon: CalendarCheck,
+      number: "02",
+      title: "Get Confirmation",
+      description:
+        "Our admin reviews your request and assigns a collection operator.",
+    },
+    {
+      icon: Truck,
+      number: "03",
+      title: "Waste Collection",
+      description:
+        "The assigned operator schedules and collects your waste.",
+    },
+    {
+      icon: CreditCard,
+      number: "04",
+      title: "Complete Payment",
+      description:
+        "Pay the final collection fee securely after your waste is weighed.",
+    },
+    {
+      icon: Recycle,
+      number: "05",
+      title: "Recycle Responsibly",
+      description:
+        "Collected waste is sorted and processed for responsible recycling.",
+    },
+  ];
+
+  const awarenessItems = [
+    {
+      icon: Recycle,
+      title: "Separate Your Waste",
+      description:
+        "Keep plastic, paper, glass, and metal separate to make recycling easier.",
+    },
+    {
+      icon: Leaf,
+      title: "Reduce Waste",
+      description:
+        "Avoid unnecessary packaging and choose reusable products whenever possible.",
+    },
+    {
+      icon: Sprout,
+      title: "Reuse and Recycle",
+      description:
+        "Give reusable materials a second life and recycle suitable waste responsibly.",
+    },
+  ];
 
   return (
     <main className="flex-1 overflow-hidden bg-[#f7faf3]">
@@ -183,12 +281,12 @@ export default function Home() {
                   className="overflow-hidden rounded-2xl border border-green-100 bg-[#f7faf3] shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
                 >
                   <Image
-  src={category.image}
-  alt={category.name}
-  width={600}
-  height={400}
-  className="h-52 w-full object-cover"
-/>
+                    src={category.image}
+                    alt={category.name}
+                    width={600}
+                    height={400}
+                    className="h-52 w-full object-cover"
+                  />
 
                   <div className="p-6">
                     <h3 className="text-xl font-bold text-[#173f31]">
@@ -226,6 +324,243 @@ export default function Home() {
               Explore All Categories
               <ArrowRight size={18} />
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Why Choose Us */}
+      <section className="px-5 py-20 md:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-14 text-center">
+            <p className="mb-3 font-semibold uppercase tracking-wider text-green-700">
+              Why Choose Us
+            </p>
+
+            <h2 className="text-3xl font-bold text-[#173f31] sm:text-4xl">
+              Making Waste Management Easier
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-2xl leading-7 text-gray-600">
+              We make responsible waste collection and recycling
+              simple, reliable, and accessible for everyone.
+            </p>
+          </div>
+
+          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+            {benefits.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-green-100 bg-white p-7 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                >
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-green-100 text-green-700">
+                    <Icon size={30} />
+                  </div>
+
+                  <h3 className="mt-5 text-xl font-bold text-[#173f31]">
+                    {item.title}
+                  </h3>
+
+                  <p className="mt-3 leading-7 text-gray-600">
+                    {item.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="bg-white px-5 py-20 md:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-14 text-center">
+            <p className="mb-3 font-semibold uppercase tracking-wider text-green-700">
+              Simple Process
+            </p>
+
+            <h2 className="text-3xl font-bold text-[#173f31] sm:text-4xl">
+              How It Works
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-2xl leading-7 text-gray-600">
+              Managing your waste responsibly is easy.
+              Follow these simple steps.
+            </p>
+          </div>
+
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+            {steps.map((step) => {
+              const Icon = step.icon;
+
+              return (
+                <div
+                  key={step.number}
+                  className="relative rounded-2xl border border-green-100 bg-[#f7faf3] p-6 text-center"
+                >
+                  <span className="text-sm font-bold tracking-widest text-green-700">
+                    STEP {step.number}
+                  </span>
+
+                  <div className="mx-auto mt-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-green-100 text-green-700">
+                    <Icon size={30} />
+                  </div>
+
+                  <h3 className="mt-5 text-lg font-bold text-[#173f31]">
+                    {step.title}
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-6 text-gray-600">
+                    {step.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Recycling Awareness */}
+      <section className="px-5 py-20 md:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-14 text-center">
+            <p className="mb-3 font-semibold uppercase tracking-wider text-green-700">
+              Recycling Awareness
+            </p>
+
+            <h2 className="text-3xl font-bold text-[#173f31] sm:text-4xl">
+              Small Actions, Big Environmental Impact
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-2xl leading-7 text-gray-600">
+              Every responsible choice helps reduce pollution
+              and protect our natural resources.
+            </p>
+          </div>
+
+          <div className="grid gap-7 md:grid-cols-3">
+            {awarenessItems.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-green-100 bg-white p-8 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                >
+                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-green-100 text-green-700">
+                    <Icon size={28} />
+                  </div>
+
+                  <h3 className="mt-6 text-xl font-bold text-[#173f31]">
+                    {item.title}
+                  </h3>
+
+                  <p className="mt-3 leading-7 text-gray-600">
+                    {item.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Our Environmental Impact */}
+      <section className="bg-[#173f31] px-5 py-20 text-white md:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-14 text-center">
+            <p className="mb-3 font-semibold uppercase tracking-wider text-green-300">
+              Our Shared Responsibility
+            </p>
+
+            <h2 className="text-3xl font-bold sm:text-4xl">
+              Building a Greener Bangladesh Together
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-2xl leading-7 text-green-100">
+              A cleaner environment begins with responsible
+              waste management and everyday sustainable habits.
+            </p>
+          </div>
+
+          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center">
+              <Earth size={36} className="mx-auto text-green-300" />
+              <h3 className="mt-5 text-lg font-bold">
+                Cleaner Communities
+              </h3>
+              <p className="mt-3 text-sm leading-6 text-green-100">
+                Encourage cleaner neighborhoods through organized collection.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center">
+              <Recycle size={36} className="mx-auto text-green-300" />
+              <h3 className="mt-5 text-lg font-bold">
+                Less Landfill Waste
+              </h3>
+              <p className="mt-3 text-sm leading-6 text-green-100">
+                Promote recycling and reduce unnecessary waste disposal.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center">
+              <Droplets size={36} className="mx-auto text-green-300" />
+              <h3 className="mt-5 text-lg font-bold">
+                Protect Natural Resources
+              </h3>
+              <p className="mt-3 text-sm leading-6 text-green-100">
+                Support practices that help protect water, soil, and nature.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center">
+              <Users size={36} className="mx-auto text-green-300" />
+              <h3 className="mt-5 text-lg font-bold">
+                Community Participation
+              </h3>
+              <p className="mt-3 text-sm leading-6 text-green-100">
+                Inspire everyone to take part in responsible waste management.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Be Part of the Change */}
+      <section className="px-5 py-20 md:px-8">
+        <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-linear-to-br from-green-700 to-[#173f31] px-7 py-14 text-center shadow-xl sm:px-12 sm:py-16">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 text-green-100">
+            <HeartHandshake size={34} />
+          </div>
+
+          <p className="mt-6 font-semibold uppercase tracking-wider text-green-200">
+            Be Part of the Change
+          </p>
+
+          <h2 className="mt-3 text-3xl font-extrabold text-white sm:text-4xl">
+            Join Our Mission for a Cleaner Bangladesh
+          </h2>
+
+          <p className="mx-auto mt-5 max-w-2xl leading-8 text-green-100">
+            Start managing your waste responsibly. Support
+            recycling and become part of a community working
+            towards a greener tomorrow. Every small action
+            makes a difference.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm font-semibold text-white">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-3">
+              <CheckCircle size={18} />
+              Make Responsible Choices
+            </span>
+
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-3">
+              <Leaf size={18} />
+              Support Recycling
+            </span>
           </div>
         </div>
       </section>
