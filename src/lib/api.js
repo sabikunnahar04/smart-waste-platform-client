@@ -38,8 +38,17 @@ export const apiRequest = async (endpoint, options = {}) => {
   return result;
 };
 
-export const publicApiRequest = async (endpoint) => {
-  const response = await fetch(`${API_URL}${endpoint}`);
+export const publicApiRequest = async (endpoint, options = {}) => {
+  const headers = new Headers(options.headers);
+
+  if (options.body) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
 
   const result = await response.json();
 
