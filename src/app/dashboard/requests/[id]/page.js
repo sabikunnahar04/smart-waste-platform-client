@@ -83,6 +83,16 @@ function RequestDetailsContent() {
     );
   }
 
+  const hasRecyclingInfo =
+    request.recyclingStatus ||
+    request.recyclingNotes ||
+    request.categories?.some(
+      (category) =>
+        category.recyclableWeight !== undefined ||
+        category.nonRecyclableWeight !== undefined ||
+        category.recyclingStatus !== undefined
+    );
+
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-10">
       <div className="mx-auto max-w-4xl">
@@ -202,6 +212,95 @@ function RequestDetailsContent() {
               </div>
             ))}
           </div>
+
+          {/* Recycling Information */}
+          {hasRecyclingInfo && (
+            <>
+              <div className="my-7 border-t" />
+
+              <div>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-lg font-semibold text-green-800">
+                    Recycling Information
+                  </h2>
+
+                  {request.recyclingStatus && (
+                    <span className="rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">
+                      {request.recyclingStatus}
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-4">
+                  {request.categories?.map((category, index) => (
+                    <div
+                      key={index}
+                      className="rounded-lg border border-green-100 bg-green-50/50 p-4"
+                    >
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-semibold text-gray-800">
+                          {category.categoryName}
+                        </h3>
+
+                        {category.recyclingStatus && (
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                              category.recyclingStatus === "PROCESSED"
+                                ? "bg-green-100 text-green-700"
+                                : "bg-yellow-100 text-yellow-700"
+                            }`}
+                          >
+                            {category.recyclingStatus}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        <div>
+                          <p className="text-sm text-gray-500">
+                            Actual Weight
+                          </p>
+                          <p className="font-semibold text-gray-800">
+                            {category.actualWeight ?? 0} kg
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-sm text-gray-500">
+                            Recyclable Weight
+                          </p>
+                          <p className="font-semibold text-green-700">
+                            {category.recyclableWeight ?? 0} kg
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-sm text-gray-500">
+                            Non-Recyclable Weight
+                          </p>
+                          <p className="font-semibold text-orange-600">
+                            {category.nonRecyclableWeight ?? 0} kg
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {request.recyclingNotes && (
+                  <div className="mt-4 rounded-lg bg-gray-50 p-4">
+                    <p className="text-sm font-medium text-gray-500">
+                      Recycling Notes
+                    </p>
+
+                    <p className="mt-1 text-gray-800">
+                      {request.recyclingNotes}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
 
           <div className="my-7 border-t" />
 
