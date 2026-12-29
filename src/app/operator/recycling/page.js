@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -27,8 +26,10 @@ import { Label } from "@/components/ui/label";
 export default function OperatorRecyclingPage() {
   const [requests, setRequests] = useState([]);
   const [selectedRequest, setSelectedRequest] = useState(null);
+  const [recyclingCenters, setRecyclingCenters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [centersLoading, setCentersLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -50,13 +51,29 @@ export default function OperatorRecyclingPage() {
     }
   }, []);
 
- useEffect(() => {
-  const timer = setTimeout(() => {
-    fetchRequests();
-  }, 0);
+  const fetchRecyclingCenters = useCallback(async () => {
+    try {
+      setCentersLoading(true);
 
-  return () => clearTimeout(timer);
-}, [fetchRequests]);
+      const response = await apiRequest(
+        "/operator/recycling-centers"
+      );
+
+      setRecyclingCenters(response.data || []);
+    } catch (err) {
+      setError(err.message || "Failed to load recycling centers!");
+    } finally {
+      setCentersLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchRequests();
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [fetchRequests]);
 
   const handleSelectRequest = async (requestId) => {
     try {
@@ -69,6 +86,8 @@ export default function OperatorRecyclingPage() {
       );
 
       setSelectedRequest(response.data);
+
+      await fetchRecyclingCenters();
     } catch (err) {
       setError(err.message || "Failed to load request details!");
     } finally {
@@ -101,6 +120,8 @@ export default function OperatorRecyclingPage() {
         })
       );
 
+      const recyclingCenterId = formData.get("recyclingCenterId");
+
       const response = await apiRequest(
         `/operator/requests/${selectedRequest._id}/recycling`,
         {
@@ -108,6 +129,7 @@ export default function OperatorRecyclingPage() {
           body: JSON.stringify({
             categories: recyclingCategories,
             recyclingNotes: formData.get("recyclingNotes"),
+            recyclingCenterId: recyclingCenterId || null,
           }),
         }
       );
@@ -266,6 +288,44 @@ export default function OperatorRecyclingPage() {
                   onSubmit={handleRecyclingSubmit}
                   className="space-y-5"
                 >
+                  {/* Recycling Center Selection */}
+                  <div className="space-y-2">
+                    <Label htmlFor="recyclingCenterId">
+                      Recycling Center (Optional)
+                    </Label>
+
+                    <select
+                      id="recyclingCenterId"
+                      name="recyclingCenterId"
+                      defaultValue={
+                        selectedRequest.recyclingCenter?.centerId
+                          ? String(selectedRequest.recyclingCenter.centerId)
+                          : ""
+                      }
+                      disabled={centersLoading}
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="">
+                        {centersLoading
+                          ? "Loading recycling centers..."
+                          : "Select a recycling center (Optional)"}
+                      </option>
+
+                      {recyclingCenters.map((center) => (
+                        <option
+                          key={center._id}
+                          value={center._id}
+                        >
+                          {center.name} - {center.location}
+                        </option>
+                      ))}
+                    </select>
+
+                    <p className="text-xs text-gray-500">
+                      Select the center where this waste is processed.
+                    </p>
+                  </div>
+
                   {selectedRequest.categories?.map((category, index) => (
                     <div
                       key={category.categoryId || index}
@@ -368,7 +428,8 @@ export default function OperatorRecyclingPage() {
                     type="submit"
                     disabled={
                       saving ||
-                      !selectedRequest.categories?.length
+                      !selectedRequest.categories?.length ||
+                      centersLoading
                     }
                     className="w-full bg-green-700 hover:bg-green-800 sm:w-auto"
                   >
