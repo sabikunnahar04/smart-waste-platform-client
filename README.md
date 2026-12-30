@@ -113,3 +113,9 @@ Open http://localhost:3000 in your browser.
 
 ---
 
+## Project Goal
+
+The goal of this project is to provide an easy-to-use platform where customers can request waste collection services, track their pickup requests, make payments, and learn about recycling. It helps promote proper waste management and a cleaner environment.
+
+---
+
