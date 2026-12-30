@@ -319,7 +319,7 @@ export default function Home() {
               whileInView="visible"
               viewport={{ once: true, amount: 0.1 }}
             >
-              {categories.map((category) => (
+             {categories.slice(0, 6).map((category) => (
                 <motion.div
                   key={category._id}
                   variants={cardReveal}
