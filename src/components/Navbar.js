@@ -3,10 +3,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
 export default function Navbar() {
+  const router = useRouter();
+
   const { data: session, isPending } = authClient.useSession();
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -27,9 +31,21 @@ export default function Navbar() {
         : "/dashboard/profile";
 
   const handleLogout = async () => {
-    await authClient.signOut();
-    setProfileOpen(false);
-    setMenuOpen(false);
+    try {
+      const { error } = await authClient.signOut();
+
+      if (error) {
+        throw new Error(error.message || "Logout failed!");
+      }
+
+      setProfileOpen(false);
+      setMenuOpen(false);
+
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
   };
 
   const navLinks = [
@@ -46,6 +62,7 @@ export default function Navbar() {
           Eco<span className="text-green-500">Waste</span>
         </Link>
 
+        {/* Desktop Navigation */}
         <div className="hidden items-center gap-7 md:flex">
           {navLinks.map((link) => (
             <Link
@@ -58,6 +75,7 @@ export default function Navbar() {
           ))}
         </div>
 
+        {/* Desktop Authentication */}
         <div className="hidden items-center gap-3 md:flex">
           {isPending ? (
             <span className="text-sm text-gray-500">Loading...</span>
@@ -117,6 +135,7 @@ export default function Navbar() {
           )}
         </div>
 
+        {/* Mobile Menu Button */}
         <button
           onClick={() => setMenuOpen(!menuOpen)}
           className="text-2xl text-green-800 md:hidden"
@@ -126,6 +145,7 @@ export default function Navbar() {
         </button>
       </div>
 
+      {/* Mobile Navigation */}
       {menuOpen && (
         <div className="border-t border-green-100 bg-white px-4 py-4 md:hidden">
           <div className="flex flex-col gap-4">
