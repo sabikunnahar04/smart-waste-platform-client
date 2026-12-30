@@ -19,6 +19,13 @@ export default function Navbar() {
         ? "/operator/dashboard"
         : "/dashboard";
 
+  const profilePath =
+    user?.role === "Admin"
+      ? "/admin/profile"
+      : user?.role === "Operator"
+        ? "/operator/profile"
+        : "/dashboard/profile";
+
   const handleLogout = async () => {
     await authClient.signOut();
     setProfileOpen(false);
@@ -74,7 +81,7 @@ export default function Navbar() {
                 {profileOpen && (
                   <div className="absolute right-0 mt-2 w-48 rounded-lg border bg-white p-2 shadow-lg">
                     <Link
-                      href="/dashboard/profile"
+                      href={profilePath}
                       onClick={() => setProfileOpen(false)}
                       className="block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-green-50"
                     >
@@ -146,7 +153,7 @@ export default function Navbar() {
                 </Link>
 
                 <Link
-                  href="/dashboard/profile"
+                  href={profilePath}
                   onClick={() => setMenuOpen(false)}
                   className="font-medium text-gray-700"
                 >
