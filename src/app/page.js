@@ -15,9 +15,7 @@ import {
   HeartHandshake,
   ClipboardList,
   CalendarCheck,
-  Scale,
   CreditCard,
-  TreePine,
   Droplets,
   Earth,
   CheckCircle,
@@ -26,6 +24,25 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { publicApiRequest } from "@/lib/api";
 import Image from "next/image";
+import { motion } from "framer-motion";
+
+const reveal = {
+  hidden: { opacity: 0, y: 35 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.6, ease: "easeOut" },
+  },
+};
+
+const cardReveal = {
+  hidden: { opacity: 0, y: 25 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, ease: "easeOut" },
+  },
+};
 
 export default function Home() {
   const { data: session } = authClient.useSession();
@@ -147,7 +164,12 @@ export default function Home() {
       {/* Hero Section */}
       <section className="relative">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 md:grid-cols-2 md:px-8 md:py-24">
-          <div className="relative z-10">
+          <motion.div
+            className="relative z-10"
+            initial={{ opacity: 0, x: -40 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+          >
             <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">
               <Leaf size={17} />
               Cleaner City, Greener Tomorrow
@@ -197,10 +219,15 @@ export default function Home() {
                 Cleaner Environment
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Hero Illustration */}
-          <div className="relative mx-auto flex w-full max-w-lg items-center justify-center">
+          <motion.div
+            className="relative mx-auto flex w-full max-w-lg items-center justify-center"
+            initial={{ opacity: 0, scale: 0.9, x: 40 }}
+            animate={{ opacity: 1, scale: 1, x: 0 }}
+            transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
+          >
             <div className="absolute h-72 w-72 rounded-full bg-green-200/60 blur-3xl sm:h-96 sm:w-96" />
 
             <div className="relative flex aspect-square w-full items-center justify-center rounded-[3rem] border border-green-100 bg-linear-to-br from-green-100 via-[#e6f3d9] to-[#c5e5b5] shadow-xl">
@@ -220,7 +247,7 @@ export default function Home() {
                 <Recycle size={35} className="text-green-700" />
               </div>
 
-              <div className="relative flex h-56 w-48 flex-col items-center justify-center rounded-b-[2.5rem] rounded-t-2xl border-4 border-green-800 bg-linear-to-br from-green-500 to-green-700 shadow-2xl sm:h-64 sm:w-56">
+              <div className="relative flex h-56 w-48 flex-col items-center justify-center rounded-b-[2.5rem] rounded-t-2xl border-4 border-green-800 bg-linear-to-br from-green-500 to-green-700 shadow-2xl">
                 <div className="absolute -top-5 h-8 w-[110%] rounded-xl border-4 border-green-800 bg-green-600" />
 
                 <Recycle
@@ -238,13 +265,19 @@ export default function Home() {
                 Keep Our Earth Clean
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* Active Waste Categories */}
       <section className="bg-white px-5 py-20 md:px-8">
-        <div className="mx-auto max-w-7xl">
+        <motion.div
+          className="mx-auto max-w-7xl"
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+        >
           <div className="mb-12 text-center">
             <p className="mb-3 font-semibold uppercase tracking-wider text-green-700">
               What We Collect
@@ -274,11 +307,25 @@ export default function Home() {
               No active categories available right now.
             </p>
           ) : (
-            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            <motion.div
+              className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3"
+              variants={{
+                hidden: {},
+                visible: {
+                  transition: { staggerChildren: 0.12 },
+                },
+              }}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.1 }}
+            >
               {categories.map((category) => (
-                <div
+                <motion.div
                   key={category._id}
-                  className="overflow-hidden rounded-2xl border border-green-100 bg-[#f7faf3] shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                  variants={cardReveal}
+                  whileHover={{ y: -7 }}
+                  transition={{ duration: 0.25 }}
+                  className="overflow-hidden rounded-2xl border border-green-100 bg-[#f7faf3] shadow-sm hover:shadow-lg"
                 >
                   <Image
                     src={category.image}
@@ -311,9 +358,9 @@ export default function Home() {
                       </Link>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           )}
 
           <div className="mt-12 text-center">
@@ -325,12 +372,18 @@ export default function Home() {
               <ArrowRight size={18} />
             </Link>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* Why Choose Us */}
       <section className="px-5 py-20 md:px-8">
-        <div className="mx-auto max-w-7xl">
+        <motion.div
+          className="mx-auto max-w-7xl"
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+        >
           <div className="mb-14 text-center">
             <p className="mb-3 font-semibold uppercase tracking-wider text-green-700">
               Why Choose Us
@@ -346,14 +399,25 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+          <motion.div
+            className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4"
+            variants={{
+              hidden: {},
+              visible: {
+                transition: { staggerChildren: 0.12 },
+              },
+            }}
+          >
             {benefits.map((item) => {
               const Icon = item.icon;
 
               return (
-                <div
+                <motion.div
                   key={item.title}
-                  className="rounded-2xl border border-green-100 bg-white p-7 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                  variants={cardReveal}
+                  whileHover={{ y: -7 }}
+                  transition={{ duration: 0.25 }}
+                  className="rounded-2xl border border-green-100 bg-white p-7 text-center shadow-sm hover:shadow-lg"
                 >
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-green-100 text-green-700">
                     <Icon size={30} />
@@ -366,16 +430,22 @@ export default function Home() {
                   <p className="mt-3 leading-7 text-gray-600">
                     {item.description}
                   </p>
-                </div>
+                </motion.div>
               );
             })}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* How It Works */}
       <section className="bg-white px-5 py-20 md:px-8">
-        <div className="mx-auto max-w-7xl">
+        <motion.div
+          className="mx-auto max-w-7xl"
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+        >
           <div className="mb-14 text-center">
             <p className="mb-3 font-semibold uppercase tracking-wider text-green-700">
               Simple Process
@@ -391,13 +461,24 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+          <motion.div
+            className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5"
+            variants={{
+              hidden: {},
+              visible: {
+                transition: { staggerChildren: 0.12 },
+              },
+            }}
+          >
             {steps.map((step) => {
               const Icon = step.icon;
 
               return (
-                <div
+                <motion.div
                   key={step.number}
+                  variants={cardReveal}
+                  whileHover={{ y: -6 }}
+                  transition={{ duration: 0.25 }}
                   className="relative rounded-2xl border border-green-100 bg-[#f7faf3] p-6 text-center"
                 >
                   <span className="text-sm font-bold tracking-widest text-green-700">
@@ -415,16 +496,22 @@ export default function Home() {
                   <p className="mt-3 text-sm leading-6 text-gray-600">
                     {step.description}
                   </p>
-                </div>
+                </motion.div>
               );
             })}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* Recycling Awareness */}
       <section className="px-5 py-20 md:px-8">
-        <div className="mx-auto max-w-7xl">
+        <motion.div
+          className="mx-auto max-w-7xl"
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+        >
           <div className="mb-14 text-center">
             <p className="mb-3 font-semibold uppercase tracking-wider text-green-700">
               Recycling Awareness
@@ -440,14 +527,25 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid gap-7 md:grid-cols-3">
+          <motion.div
+            className="grid gap-7 md:grid-cols-3"
+            variants={{
+              hidden: {},
+              visible: {
+                transition: { staggerChildren: 0.12 },
+              },
+            }}
+          >
             {awarenessItems.map((item) => {
               const Icon = item.icon;
 
               return (
-                <div
+                <motion.div
                   key={item.title}
-                  className="rounded-2xl border border-green-100 bg-white p-8 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                  variants={cardReveal}
+                  whileHover={{ y: -7 }}
+                  transition={{ duration: 0.25 }}
+                  className="rounded-2xl border border-green-100 bg-white p-8 shadow-sm hover:shadow-lg"
                 >
                   <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-green-100 text-green-700">
                     <Icon size={28} />
@@ -460,16 +558,22 @@ export default function Home() {
                   <p className="mt-3 leading-7 text-gray-600">
                     {item.description}
                   </p>
-                </div>
+                </motion.div>
               );
             })}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* Our Environmental Impact */}
       <section className="bg-[#173f31] px-5 py-20 text-white md:px-8">
-        <div className="mx-auto max-w-7xl">
+        <motion.div
+          className="mx-auto max-w-7xl"
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+        >
           <div className="mb-14 text-center">
             <p className="mb-3 font-semibold uppercase tracking-wider text-green-300">
               Our Shared Responsibility
@@ -485,8 +589,20 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center">
+          <motion.div
+            className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4"
+            variants={{
+              hidden: {},
+              visible: {
+                transition: { staggerChildren: 0.12 },
+              },
+            }}
+          >
+            <motion.div
+              variants={cardReveal}
+              whileHover={{ y: -6 }}
+              className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center"
+            >
               <Earth size={36} className="mx-auto text-green-300" />
               <h3 className="mt-5 text-lg font-bold">
                 Cleaner Communities
@@ -494,9 +610,13 @@ export default function Home() {
               <p className="mt-3 text-sm leading-6 text-green-100">
                 Encourage cleaner neighborhoods through organized collection.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center">
+            <motion.div
+              variants={cardReveal}
+              whileHover={{ y: -6 }}
+              className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center"
+            >
               <Recycle size={36} className="mx-auto text-green-300" />
               <h3 className="mt-5 text-lg font-bold">
                 Less Landfill Waste
@@ -504,9 +624,13 @@ export default function Home() {
               <p className="mt-3 text-sm leading-6 text-green-100">
                 Promote recycling and reduce unnecessary waste disposal.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center">
+            <motion.div
+              variants={cardReveal}
+              whileHover={{ y: -6 }}
+              className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center"
+            >
               <Droplets size={36} className="mx-auto text-green-300" />
               <h3 className="mt-5 text-lg font-bold">
                 Protect Natural Resources
@@ -514,9 +638,13 @@ export default function Home() {
               <p className="mt-3 text-sm leading-6 text-green-100">
                 Support practices that help protect water, soil, and nature.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center">
+            <motion.div
+              variants={cardReveal}
+              whileHover={{ y: -6 }}
+              className="rounded-2xl border border-green-700 bg-green-800/50 p-7 text-center"
+            >
               <Users size={36} className="mx-auto text-green-300" />
               <h3 className="mt-5 text-lg font-bold">
                 Community Participation
@@ -524,14 +652,22 @@ export default function Home() {
               <p className="mt-3 text-sm leading-6 text-green-100">
                 Inspire everyone to take part in responsible waste management.
               </p>
-            </div>
-          </div>
-        </div>
+            </motion.div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* Be Part of the Change */}
       <section className="px-5 py-20 md:px-8">
-        <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-linear-to-br from-green-700 to-[#173f31] px-7 py-14 text-center shadow-xl sm:px-12 sm:py-16">
+        <motion.div
+          className="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-linear-to-br from-green-700 to-[#173f31] px-7 py-14 text-center shadow-xl sm:px-12 sm:py-16"
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          whileHover={{ scale: 1.01 }}
+          transition={{ duration: 0.3 }}
+        >
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 text-green-100">
             <HeartHandshake size={34} />
           </div>
@@ -562,7 +698,7 @@ export default function Home() {
               Support Recycling
             </span>
           </div>
-        </div>
+        </motion.div>
       </section>
     </main>
   );
