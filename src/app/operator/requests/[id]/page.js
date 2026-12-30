@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 
 import {
   ArrowLeft,
@@ -61,12 +62,9 @@ function OperatorRequestDetailsContent() {
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
   const [scheduleLoading, setScheduleLoading] = useState(false);
-  const [scheduleError, setScheduleError] = useState("");
-  const [scheduleSuccess, setScheduleSuccess] = useState("");
 
   const [collectionLoading, setCollectionLoading] = useState(false);
-  const [collectionError, setCollectionError] = useState("");
-  const [collectionSuccess, setCollectionSuccess] = useState("");
+  
 
   // Fetch request details
   useEffect(() => {
@@ -105,8 +103,6 @@ function OperatorRequestDetailsContent() {
 
     try {
       setScheduleLoading(true);
-      setScheduleError("");
-      setScheduleSuccess("");
 
       const response = await apiRequest(
         `/operator/requests/${id}/schedule`,
@@ -120,9 +116,9 @@ function OperatorRequestDetailsContent() {
       );
 
       setRequest(response.data);
-      setScheduleSuccess("Pickup scheduled successfully!");
+      toast.success("Pickup scheduled successfully!");
     } catch (err) {
-      setScheduleError(err.message || "Failed to schedule pickup!");
+      toast.error(err.message || "Failed to schedule pickup!");
     } finally {
       setScheduleLoading(false);
     }
@@ -134,8 +130,6 @@ function OperatorRequestDetailsContent() {
 
     try {
       setCollectionLoading(true);
-      setCollectionError("");
-      setCollectionSuccess("");
 
       const formData = new FormData(e.currentTarget);
 
@@ -158,11 +152,9 @@ function OperatorRequestDetailsContent() {
       );
 
       setRequest(response.data);
-      setCollectionSuccess("Waste collection recorded successfully!");
+      toast.success("Waste collection recorded successfully!");
     } catch (err) {
-      setCollectionError(
-        err.message || "Failed to record waste collection!"
-      );
+      toast.error(err.message || "Failed to record waste collection!");
     } finally {
       setCollectionLoading(false);
     }
@@ -315,18 +307,6 @@ function OperatorRequestDetailsContent() {
                 </div>
               </div>
 
-              {scheduleError && (
-                <p className="text-sm font-medium text-red-600">
-                  {scheduleError}
-                </p>
-              )}
-
-              {scheduleSuccess && (
-                <p className="text-sm font-medium text-green-700">
-                  {scheduleSuccess}
-                </p>
-              )}
-
               <Button
                 type="submit"
                 disabled={scheduleLoading || !scheduledDate || !scheduledTime}
@@ -436,18 +416,6 @@ function OperatorRequestDetailsContent() {
                   className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-green-700"
                 />
               </div>
-
-              {collectionError && (
-                <p className="text-sm font-medium text-red-600">
-                  {collectionError}
-                </p>
-              )}
-
-              {collectionSuccess && (
-                <p className="text-sm font-medium text-green-700">
-                  {collectionSuccess}
-                </p>
-              )}
 
               <Button
                 type="submit"

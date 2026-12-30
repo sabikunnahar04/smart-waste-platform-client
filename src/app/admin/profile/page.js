@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { authClient } from "@/lib/auth-client";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 import {
   User,
   ArrowLeft,
@@ -38,8 +39,6 @@ function ProfileForm({ user }) {
   const [preview, setPreview] = useState(user.image || "");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
@@ -49,29 +48,29 @@ function ProfileForm({ user }) {
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
-      setError("Only JPG, PNG and WebP images are allowed.");
+      toast.error("Only JPG, PNG and WebP images are allowed.");
+      e.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setError("Image size must be less than 5MB.");
+      toast.error("Image size must be less than 5MB.");
+      e.target.value = "";
       return;
     }
 
-    setError("");
     setSelectedImage(file);
     setPreview(URL.createObjectURL(file));
+    toast.success("Image selected successfully!");
   };
 
   const handleImageUpload = async () => {
     if (!selectedImage) {
-      setError("Please select an image first.");
+      toast.error("Please select an image first.");
       return;
     }
 
     setUploading(true);
-    setError("");
-    setMessage("");
 
     try {
       const formData = new FormData();
@@ -92,11 +91,12 @@ function ProfileForm({ user }) {
         );
       }
 
-      setMessage("Profile image updated successfully!");
+      setPreview(result.data.image);
       setSelectedImage(null);
-      window.location.reload();
+
+      toast.success("Profile image updated successfully!");
     } catch (err) {
-      setError(err.message || "Image upload failed.");
+      toast.error(err.message || "Image upload failed.");
     } finally {
       setUploading(false);
     }
@@ -106,13 +106,11 @@ function ProfileForm({ user }) {
     e.preventDefault();
 
     if (!name.trim()) {
-      setError("Please enter your name.");
+      toast.error("Please enter your name.");
       return;
     }
 
     setLoading(true);
-    setError("");
-    setMessage("");
 
     try {
       const { error: updateError } = await authClient.updateUser({
@@ -124,9 +122,9 @@ function ProfileForm({ user }) {
         throw new Error(updateError.message || "Profile update failed.");
       }
 
-      setMessage("Profile updated successfully!");
+      toast.success("Profile updated successfully!");
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      toast.error(err.message || "Something went wrong.");
     } finally {
       setLoading(false);
     }
@@ -152,18 +150,6 @@ function ProfileForm({ user }) {
               View and update your profile information.
             </p>
           </div>
-
-          {error && (
-            <div className="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-              {error}
-            </div>
-          )}
-
-          {message && (
-            <div className="mb-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">
-              {message}
-            </div>
-          )}
 
           <div className="mb-8 flex flex-col items-center gap-4 sm:flex-row">
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-green-100 text-green-700">

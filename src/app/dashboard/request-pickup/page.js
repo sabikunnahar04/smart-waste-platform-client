@@ -1,7 +1,9 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 
 import {
   Card,
@@ -25,9 +27,6 @@ export default function RequestPickupPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-
   const [selectedCategories, setSelectedCategories] = useState([]);
 
   const [formData, setFormData] = useState({
@@ -40,7 +39,6 @@ export default function RequestPickupPage() {
     description: "",
   });
 
- 
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -57,7 +55,7 @@ export default function RequestPickupPage() {
 
         setAreas(activeAreas);
       } catch (err) {
-        setError(err.message);
+        toast.error(err.message || "Failed to load pickup form data!");
       } finally {
         setLoading(false);
       }
@@ -66,7 +64,6 @@ export default function RequestPickupPage() {
     fetchData();
   }, []);
 
- 
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -76,7 +73,6 @@ export default function RequestPickupPage() {
     }));
   };
 
- 
   const handleCategoryChange = (categoryId, checked) => {
     if (checked) {
       setSelectedCategories((prev) => [
@@ -93,7 +89,6 @@ export default function RequestPickupPage() {
     }
   };
 
-
   const handleWeightChange = (categoryId, weight) => {
     setSelectedCategories((prev) =>
       prev.map((item) =>
@@ -104,15 +99,11 @@ export default function RequestPickupPage() {
     );
   };
 
- 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setError("");
-    setMessage("");
-
     if (selectedCategories.length === 0) {
-      setError("Please select at least one waste category!");
+      toast.error("Please select at least one waste category!");
       return;
     }
 
@@ -123,7 +114,9 @@ export default function RequestPickupPage() {
     );
 
     if (invalidWeight) {
-      setError("Please provide a valid estimated weight for every category!");
+      toast.error(
+        "Please provide a valid estimated weight for every category!"
+      );
       return;
     }
 
@@ -140,7 +133,7 @@ export default function RequestPickupPage() {
         body: JSON.stringify(payload),
       });
 
-      setMessage(
+      toast.success(
         `Request created successfully! Request Number: ${result.data.requestNumber}`
       );
 
@@ -156,7 +149,7 @@ export default function RequestPickupPage() {
         description: "",
       });
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to create pickup request!");
     } finally {
       setSaving(false);
     }
@@ -189,21 +182,8 @@ export default function RequestPickupPage() {
           </p>
         </div>
 
-        {error && (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
-
-        {message && (
-          <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-700">
-            {message}
-          </div>
-        )}
-
         <form onSubmit={handleSubmit} className="space-y-6">
 
-          {/* Waste Categories */}
           <Card>
             <CardHeader>
               <CardTitle>Waste Categories</CardTitle>
@@ -288,7 +268,6 @@ export default function RequestPickupPage() {
             </CardContent>
           </Card>
 
-          {/* Pickup Information */}
           <Card>
             <CardHeader>
               <CardTitle>Pickup Information</CardTitle>
@@ -394,17 +373,9 @@ export default function RequestPickupPage() {
                       Select a time slot
                     </option>
 
-                    <option value="Morning">
-                      Morning
-                    </option>
-
-                    <option value="Afternoon">
-                      Afternoon
-                    </option>
-
-                    <option value="Evening">
-                      Evening
-                    </option>
+                    <option value="Morning">Morning</option>
+                    <option value="Afternoon">Afternoon</option>
+                    <option value="Evening">Evening</option>
                   </select>
                 </div>
 

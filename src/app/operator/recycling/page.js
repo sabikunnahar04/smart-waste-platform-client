@@ -1,14 +1,15 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 import {
   Recycle,
   Loader2,
   RefreshCw,
   ClipboardList,
   ArrowLeft,
-  CheckCircle,
 } from "lucide-react";
 
 import {
@@ -31,13 +32,10 @@ export default function OperatorRecyclingPage() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [centersLoading, setCentersLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const fetchRequests = useCallback(async () => {
     try {
       setLoading(true);
-      setError("");
 
       const response = await apiRequest(
         "/operator/requests?status=PAID&limit=10"
@@ -45,7 +43,7 @@ export default function OperatorRecyclingPage() {
 
       setRequests(response.data?.requests || []);
     } catch (err) {
-      setError(err.message || "Failed to load paid requests!");
+      toast.error(err.message || "Failed to load paid requests!");
     } finally {
       setLoading(false);
     }
@@ -61,7 +59,7 @@ export default function OperatorRecyclingPage() {
 
       setRecyclingCenters(response.data || []);
     } catch (err) {
-      setError(err.message || "Failed to load recycling centers!");
+      toast.error(err.message || "Failed to load recycling centers!");
     } finally {
       setCentersLoading(false);
     }
@@ -78,8 +76,6 @@ export default function OperatorRecyclingPage() {
   const handleSelectRequest = async (requestId) => {
     try {
       setDetailsLoading(true);
-      setError("");
-      setSuccess("");
 
       const response = await apiRequest(
         `/operator/requests/${requestId}`
@@ -89,7 +85,7 @@ export default function OperatorRecyclingPage() {
 
       await fetchRecyclingCenters();
     } catch (err) {
-      setError(err.message || "Failed to load request details!");
+      toast.error(err.message || "Failed to load request details!");
     } finally {
       setDetailsLoading(false);
     }
@@ -100,8 +96,6 @@ export default function OperatorRecyclingPage() {
 
     try {
       setSaving(true);
-      setError("");
-      setSuccess("");
 
       const formData = new FormData(e.currentTarget);
 
@@ -136,11 +130,13 @@ export default function OperatorRecyclingPage() {
 
       setSelectedRequest(response.data);
 
-      setSuccess(
-        response.data.status === "COMPLETED"
-          ? "All categories processed! Request completed successfully."
-          : "Recycling information saved successfully!"
-      );
+      if (response.data.status === "COMPLETED") {
+        toast.success(
+          "All categories processed! Request completed successfully."
+        );
+      } else {
+        toast.success("Recycling information saved successfully!");
+      }
 
       await fetchRequests();
 
@@ -148,7 +144,7 @@ export default function OperatorRecyclingPage() {
         setSelectedRequest(null);
       }
     } catch (err) {
-      setError(err.message || "Failed to save recycling information!");
+      toast.error(err.message || "Failed to save recycling information!");
     } finally {
       setSaving(false);
     }
@@ -184,19 +180,6 @@ export default function OperatorRecyclingPage() {
             Refresh
           </Button>
         </div>
-
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-            <CheckCircle size={18} />
-            {success}
-          </div>
-        )}
 
         {!selectedRequest ? (
           <Card>
@@ -263,11 +246,7 @@ export default function OperatorRecyclingPage() {
           <>
             <Button
               variant="outline"
-              onClick={() => {
-                setSelectedRequest(null);
-                setError("");
-                setSuccess("");
-              }}
+              onClick={() => setSelectedRequest(null)}
             >
               <ArrowLeft size={16} className="mr-2" />
               Back to Paid Requests

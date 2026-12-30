@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,7 @@ import {
   CheckCircle,
   XCircle,
 } from "lucide-react";
+
 import Image from "next/image";
 
 export default function AdminCategoriesPage() {
@@ -45,8 +47,6 @@ export default function AdminCategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [currentImage, setCurrentImage] = useState("");
 
@@ -62,7 +62,7 @@ export default function AdminCategoriesPage() {
       const result = await apiRequest("/admin/categories");
       setCategories(result.data || []);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to load categories!");
     } finally {
       setLoading(false);
     }
@@ -97,19 +97,19 @@ export default function AdminCategoriesPage() {
     ];
 
     if (!allowedTypes.includes(file.type)) {
-      setError("Only JPG, PNG and WebP images are allowed!");
+      toast.error("Only JPG, PNG and WebP images are allowed!");
       e.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setError("Image size must be less than 5 MB!");
+      toast.error("Image size must be less than 5 MB!");
       e.target.value = "";
       return;
     }
 
-    setError("");
     setImageFile(file);
+    toast.success("Image selected successfully!");
   };
 
   const resetForm = () => {
@@ -134,14 +134,11 @@ export default function AdminCategoriesPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setError("");
-    setMessage("");
     setSaving(true);
 
     try {
       if (!editingId && !imageFile) {
-        setError("Please select a category image!");
-        setSaving(false);
+        toast.error("Please select a category image!");
         return;
       }
 
@@ -162,20 +159,20 @@ export default function AdminCategoriesPage() {
           body: payload,
         });
 
-        setMessage("Category updated successfully!");
+        toast.success("Category updated successfully!");
       } else {
         await apiRequest("/admin/categories", {
           method: "POST",
           body: payload,
         });
 
-        setMessage("Category created successfully!");
+        toast.success("Category created successfully!");
       }
 
       resetForm();
       await fetchCategories();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Something went wrong!");
     } finally {
       setSaving(false);
     }
@@ -193,9 +190,6 @@ export default function AdminCategoriesPage() {
 
     setCurrentImage(category.image);
     setImageFile(null);
-
-    setMessage("");
-    setError("");
   };
 
   const handleDelete = async (id) => {
@@ -206,14 +200,11 @@ export default function AdminCategoriesPage() {
     if (!confirmed) return;
 
     try {
-      setError("");
-      setMessage("");
-
       await apiRequest(`/admin/categories/${id}`, {
         method: "DELETE",
       });
 
-      setMessage("Category deleted successfully!");
+      toast.success("Category deleted successfully!");
 
       await fetchCategories();
 
@@ -221,7 +212,7 @@ export default function AdminCategoriesPage() {
         resetForm();
       }
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to delete category!");
     }
   };
 
@@ -247,18 +238,6 @@ export default function AdminCategoriesPage() {
           Create and manage waste collection categories and pricing.
         </p>
       </div>
-
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {message && (
-        <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-          {message}
-        </div>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
 
@@ -410,14 +389,14 @@ export default function AdminCategoriesPage() {
                       Current Image
                     </p>
 
-                   <Image
-  src={currentImage}
-  alt="Current category"
-  width={96}
-  height={96}
-  unoptimized
-  className="h-24 w-24 rounded-lg border object-cover"
-/>
+                    <Image
+                      src={currentImage}
+                      alt="Current category"
+                      width={96}
+                      height={96}
+                      unoptimized
+                      className="h-24 w-24 rounded-lg border object-cover"
+                    />
                   </div>
                 )}
 

@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,8 +49,6 @@ export default function OperatorsPage() {
   const [operators, setOperators] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -65,7 +64,7 @@ export default function OperatorsPage() {
     phone: "",
   });
 
- 
+  // Fetch all operators
   const fetchOperators = useCallback(async () => {
     try {
       const result = await apiRequest("/admin/operators");
@@ -74,19 +73,20 @@ export default function OperatorsPage() {
 
       setOperators(Array.isArray(list) ? list : []);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to load operators!");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-  const timer = setTimeout(() => {
-    fetchOperators();
-  }, 0);
+    const timer = setTimeout(() => {
+      fetchOperators();
+    }, 0);
 
-  return () => clearTimeout(timer);
-}, [fetchOperators]);
+    return () => clearTimeout(timer);
+  }, [fetchOperators]);
+
   // Handle create form input
   const handleChange = (e) => {
     setFormData({
@@ -95,12 +95,9 @@ export default function OperatorsPage() {
     });
   };
 
-
+  // Create operator
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    setError("");
-    setMessage("");
 
     try {
       const result = await apiRequest("/admin/operators", {
@@ -108,7 +105,9 @@ export default function OperatorsPage() {
         body: JSON.stringify(formData),
       });
 
-      setMessage(result.message || "Operator created successfully!");
+      toast.success(
+        result.message || "Operator created successfully!"
+      );
 
       setFormData({
         name: "",
@@ -119,11 +118,11 @@ export default function OperatorsPage() {
 
       await fetchOperators();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to create operator!");
     }
   };
 
-
+  // Open edit dialog
   const handleEdit = (operator) => {
     setEditingId(operator._id || operator.id);
 
@@ -133,12 +132,9 @@ export default function OperatorsPage() {
     });
   };
 
-  
+  // Update operator
   const handleUpdate = async (e) => {
     e.preventDefault();
-
-    setError("");
-    setMessage("");
 
     try {
       const result = await apiRequest(
@@ -149,22 +145,21 @@ export default function OperatorsPage() {
         }
       );
 
-      setMessage(result.message || "Operator updated successfully!");
+      toast.success(
+        result.message || "Operator updated successfully!"
+      );
 
       setEditingId(null);
 
       await fetchOperators();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to update operator!");
     }
   };
 
- 
+  // Activate or deactivate operator
   const handleStatusChange = async (operator) => {
     const id = operator._id || operator.id;
-
-    setError("");
-    setMessage("");
 
     try {
       const result = await apiRequest(
@@ -177,15 +172,17 @@ export default function OperatorsPage() {
         }
       );
 
-      setMessage(result.message || "Operator status updated!");
+      toast.success(
+        result.message || "Operator status updated!"
+      );
 
       await fetchOperators();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to update operator status!");
     }
   };
 
- 
+  // Search operators
   const filteredOperators = operators.filter((operator) => {
     const searchText = search.toLowerCase();
 
@@ -196,12 +193,11 @@ export default function OperatorsPage() {
     );
   });
 
-  
+  // Count active and inactive operators
   const activeOperators = operators.filter(
     (operator) => operator.isActive
   ).length;
 
- 
   const inactiveOperators = operators.length - activeOperators;
 
   return (
@@ -217,20 +213,6 @@ export default function OperatorsPage() {
           Create, manage and control your waste collection operators.
         </p>
       </div>
-
-      {/* Success Message */}
-      {message && (
-        <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-          {message}
-        </div>
-      )}
-
-      {/* Error Message */}
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
 
       {/* Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

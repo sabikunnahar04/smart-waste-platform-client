@@ -6,6 +6,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { authClient } from "@/lib/auth-client";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
+
 import { User, ArrowLeft, Save, Upload } from "lucide-react";
 
 export default function ProfilePage() {
@@ -36,8 +38,6 @@ function ProfileForm({ user }) {
   const [preview, setPreview] = useState(user.image || "");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -47,69 +47,62 @@ function ProfileForm({ user }) {
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
-      setError("Only JPG, PNG and WebP images are allowed.");
+      toast.error("Only JPG, PNG and WebP images are allowed.");
+      e.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setError("Image size must be less than 5 MB.");
+      toast.error("Image size must be less than 5 MB.");
+      e.target.value = "";
       return;
     }
 
-    setError("");
-    setMessage("");
     setSelectedImage(file);
     setPreview(URL.createObjectURL(file));
   };
 
- 
-const handleImageUpload = async () => {
-  if (!selectedImage) {
-    setError("Please select an image first.");
-    return;
-  }
-
-  setUploading(true);
-  setError("");
-  setMessage("");
-
-  try {
-    const formData = new FormData();
-    formData.append("image", selectedImage);
-
-    const result = await apiRequest("/customer/profile/image", {
-      method: "PATCH",
-      body: formData,
-    });
-
-    const { error } = await authClient.updateUser({
-      image: result.data.image,
-    });
-
-    if (error) {
-      throw new Error(error.message || "Could not save profile image.");
+  const handleImageUpload = async () => {
+    if (!selectedImage) {
+      toast.error("Please select an image first.");
+      return;
     }
 
-    setMessage("Profile image updated successfully!");
-    setSelectedImage(null);
-    window.location.reload();
+    setUploading(true);
 
-  } catch (err) {
-    setError(err.message || "Image upload failed.");
-  } finally {
-    setUploading(false);
-  }
-};
+    try {
+      const formData = new FormData();
+      formData.append("image", selectedImage);
 
+      const result = await apiRequest("/customer/profile/image", {
+        method: "PATCH",
+        body: formData,
+      });
+
+      const { error } = await authClient.updateUser({
+        image: result.data.image,
+      });
+
+      if (error) {
+        throw new Error(error.message || "Could not save profile image.");
+      }
+
+      setPreview(result.data.image);
+      setSelectedImage(null);
+
+      toast.success("Profile image updated successfully!");
+    } catch (err) {
+      toast.error(err.message || "Image upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setMessage("");
-    setError("");
-
     if (!name.trim()) {
-      setError("Please enter your name.");
+      toast.error("Please enter your name.");
       return;
     }
 
@@ -122,12 +115,12 @@ const handleImageUpload = async () => {
       });
 
       if (error) {
-        setError(error.message || "Profile update failed.");
-      } else {
-        setMessage("Profile updated successfully!");
+        throw new Error(error.message || "Profile update failed.");
       }
+
+      toast.success("Profile updated successfully!");
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      toast.error(err.message || "Something went wrong.");
     } finally {
       setLoading(false);
     }
@@ -136,7 +129,6 @@ const handleImageUpload = async () => {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-10">
       <div className="mx-auto max-w-2xl">
-
         <Link
           href="/dashboard"
           className="mb-6 inline-flex items-center gap-2 text-green-700"
@@ -146,7 +138,6 @@ const handleImageUpload = async () => {
         </Link>
 
         <div className="rounded-xl bg-white p-6 shadow-md sm:p-8">
-
           <h1 className="mb-6 text-2xl font-bold text-gray-800">
             My Profile
           </h1>
@@ -206,7 +197,6 @@ const handleImageUpload = async () => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-
             <div>
               <label className="mb-2 block font-medium text-gray-700">
                 Full Name
@@ -256,14 +246,6 @@ const handleImageUpload = async () => {
               />
             </div>
 
-            {message && (
-              <p className="text-sm text-green-600">{message}</p>
-            )}
-
-            {error && (
-              <p className="text-sm text-red-600">{error}</p>
-            )}
-
             <button
               type="submit"
               disabled={loading}
@@ -272,7 +254,6 @@ const handleImageUpload = async () => {
               <Save size={18} />
               {loading ? "Saving..." : "Save Changes"}
             </button>
-
           </form>
         </div>
       </div>

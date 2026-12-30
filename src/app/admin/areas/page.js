@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 
 import {
   Card,
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+
 import {
   Select,
   SelectContent,
@@ -23,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
 import {
   Table,
   TableBody,
@@ -31,6 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
 import { Badge } from "@/components/ui/badge";
 
 import {
@@ -48,8 +52,6 @@ export default function AdminAreasPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -64,7 +66,7 @@ export default function AdminAreasPage() {
       const result = await apiRequest("/admin/areas");
       setAreas(result.data || []);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to load areas!");
     } finally {
       setLoading(false);
     }
@@ -112,8 +114,6 @@ export default function AdminAreasPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setError("");
-    setMessage("");
     setSaving(true);
 
     try {
@@ -130,20 +130,20 @@ export default function AdminAreasPage() {
           body: JSON.stringify(payload),
         });
 
-        setMessage("Area updated successfully!");
+        toast.success("Area updated successfully!");
       } else {
         await apiRequest("/admin/areas", {
           method: "POST",
           body: JSON.stringify(payload),
         });
 
-        setMessage("Area created successfully!");
+        toast.success("Area created successfully!");
       }
 
       resetForm();
       await fetchAreas();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to save area!");
     } finally {
       setSaving(false);
     }
@@ -159,9 +159,6 @@ export default function AdminAreasPage() {
       description: area.description,
       status: area.status,
     });
-
-    setError("");
-    setMessage("");
   };
 
   // Delete area
@@ -173,14 +170,11 @@ export default function AdminAreasPage() {
     if (!confirmed) return;
 
     try {
-      setError("");
-      setMessage("");
-
       await apiRequest(`/admin/areas/${id}`, {
         method: "DELETE",
       });
 
-      setMessage("Area deleted successfully!");
+      toast.success("Area deleted successfully!");
 
       await fetchAreas();
 
@@ -188,7 +182,7 @@ export default function AdminAreasPage() {
         resetForm();
       }
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to delete area!");
     }
   };
 
@@ -216,19 +210,6 @@ export default function AdminAreasPage() {
             Create and manage waste collection service areas.
           </p>
         </div>
-
-        {/* Success and Error Messages */}
-        {error && (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
-
-        {message && (
-          <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-700">
-            {message}
-          </div>
-        )}
 
         {/* Summary Cards */}
         <div className="grid gap-4 sm:grid-cols-3">

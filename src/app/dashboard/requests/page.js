@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 import {
   Loader2,
   ClipboardList,
@@ -14,7 +15,6 @@ import {
 export default function MyRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [cancelingId, setCancelingId] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -27,7 +27,7 @@ export default function MyRequestsPage() {
         const result = await apiRequest("/customer/requests");
         setRequests(result.data || []);
       } catch (err) {
-        setError(err.message);
+        toast.error(err.message || "Failed to load requests!");
       } finally {
         setLoading(false);
       }
@@ -45,7 +45,6 @@ export default function MyRequestsPage() {
 
     try {
       setCancelingId(requestId);
-      setError("");
 
       await apiRequest(
         `/customer/requests/${requestId}/cancel`,
@@ -59,8 +58,10 @@ export default function MyRequestsPage() {
             : request
         )
       );
+
+      toast.success("Request cancelled successfully!");
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message || "Failed to cancel request!");
     } finally {
       setCancelingId(null);
     }
@@ -109,12 +110,6 @@ export default function MyRequestsPage() {
             </p>
           </div>
         </div>
-
-        {error && (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
 
         <div className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-3">
 

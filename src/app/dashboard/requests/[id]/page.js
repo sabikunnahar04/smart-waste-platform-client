@@ -5,15 +5,14 @@ import { useEffect, useState, Suspense } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 
 function RequestDetailsContent() {
   const params = useParams();
 
   const [request, setRequest] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [paymentLoading, setPaymentLoading] = useState(false);
-  const [paymentError, setPaymentError] = useState("");
 
   useEffect(() => {
     const fetchRequest = async () => {
@@ -24,7 +23,7 @@ function RequestDetailsContent() {
 
         setRequest(result.data);
       } catch (err) {
-        setError(err.message);
+        toast.error(err.message || "Failed to load request details!");
       } finally {
         setLoading(false);
       }
@@ -38,7 +37,6 @@ function RequestDetailsContent() {
   const handlePayment = async () => {
     try {
       setPaymentLoading(true);
-      setPaymentError("");
 
       const result = await apiRequest(
         `/customer/payments/${params.id}/checkout`,
@@ -53,7 +51,7 @@ function RequestDetailsContent() {
 
       window.location.href = result.data.url;
     } catch (err) {
-      setPaymentError(err.message);
+      toast.error(err.message || "Unable to start payment!");
       setPaymentLoading(false);
     }
   };
@@ -66,12 +64,10 @@ function RequestDetailsContent() {
     );
   }
 
-  if (error || !request) {
+  if (!request) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4">
-        <p className="text-red-600">
-          {error || "Request not found!"}
-        </p>
+        <p className="text-red-600">Request not found!</p>
 
         <Link
           href="/dashboard/requests"
@@ -213,7 +209,6 @@ function RequestDetailsContent() {
             ))}
           </div>
 
-          {/* Recycling Information */}
           {hasRecyclingInfo && (
             <>
               <div className="my-7 border-t" />
@@ -325,12 +320,6 @@ function RequestDetailsContent() {
           {request.status === "AWAITING_PAYMENT" &&
             request.paymentStatus !== "PAID" && (
               <div className="mt-7 border-t pt-6">
-                {paymentError && (
-                  <p className="mb-3 text-sm text-red-600">
-                    {paymentError}
-                  </p>
-                )}
-
                 <button
                   onClick={handlePayment}
                   disabled={paymentLoading}

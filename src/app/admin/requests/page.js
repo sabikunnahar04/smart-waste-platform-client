@@ -5,11 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 import { Search, RefreshCw, Eye } from "lucide-react";
+import { toast } from "sonner";
 
 export default function AdminRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
   const [paymentStatus, setPaymentStatus] = useState("ALL");
@@ -20,11 +20,10 @@ export default function AdminRequestsPage() {
   // Fetch all requests
   const fetchRequests = useCallback(async () => {
     try {
-      setError("");
       const result = await apiRequest("/admin/requests");
       setRequests(result.data || []);
     } catch (err) {
-      setError(err.message || "Failed to load requests!");
+      toast.error(err.message || "Failed to load requests!");
     } finally {
       setLoading(false);
     }
@@ -103,7 +102,6 @@ export default function AdminRequestsPage() {
   // Refresh requests
   const handleRefresh = () => {
     setLoading(true);
-    setError("");
     setCurrentPage(1);
     fetchRequests();
   };
@@ -149,13 +147,6 @@ export default function AdminRequestsPage() {
             Refresh
           </button>
         </div>
-
-        {/* Error Message */}
-        {error && (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
 
         {/* Search and Filters */}
         <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-4 md:grid-cols-3">
@@ -222,15 +213,6 @@ export default function AdminRequestsPage() {
           {loading ? (
             <div className="p-10 text-center text-muted-foreground">
               Loading requests...
-            </div>
-          ) : error ? (
-            <div className="p-10 text-center">
-              <button
-                onClick={handleRefresh}
-                className="rounded-lg bg-primary px-4 py-2 text-primary-foreground"
-              >
-                Try Again
-              </button>
             </div>
           ) : filteredRequests.length === 0 ? (
             <div className="p-10 text-center text-muted-foreground">

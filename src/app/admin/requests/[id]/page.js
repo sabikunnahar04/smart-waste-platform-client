@@ -1,9 +1,11 @@
+
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { apiRequest } from "@/lib/api";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   Loader2,
@@ -28,8 +30,6 @@ function AdminRequestDetailsContent() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const fetchRequest = useCallback(async () => {
     try {
@@ -39,7 +39,9 @@ function AdminRequestDetailsContent() {
       const result = await apiRequest(`/admin/requests/${id}`);
       setRequest(result.data);
     } catch (err) {
-      setError(err.message || "Failed to load request details!");
+      const message = err.message || "Failed to load request details!";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -62,9 +64,7 @@ function AdminRequestDetailsContent() {
         );
       }
     } catch (err) {
-      setActionError(
-        err.message || "Failed to load active operators!"
-      );
+      toast.error(err.message || "Failed to load active operators!");
     }
   }, []);
 
@@ -79,7 +79,7 @@ function AdminRequestDetailsContent() {
 
   const handleApprove = async () => {
     if (!selectedOperator) {
-      setActionError("Please select an active operator!");
+      toast.error("Please select an active operator!");
       return;
     }
 
@@ -91,8 +91,6 @@ function AdminRequestDetailsContent() {
 
     try {
       setActionLoading(true);
-      setActionError("");
-      setSuccess("");
 
       const result = await apiRequest(
         `/admin/requests/${id}/approve`,
@@ -105,13 +103,11 @@ function AdminRequestDetailsContent() {
       );
 
       setRequest(result.data);
-      setSuccess(
+      toast.success(
         "Request approved and operator assigned successfully!"
       );
     } catch (err) {
-      setActionError(
-        err.message || "Failed to approve request!"
-      );
+      toast.error(err.message || "Failed to approve request!");
     } finally {
       setActionLoading(false);
     }
@@ -119,7 +115,7 @@ function AdminRequestDetailsContent() {
 
   const handleReject = async () => {
     if (!rejectionReason.trim()) {
-      setActionError("Please provide a rejection reason!");
+      toast.error("Please provide a rejection reason!");
       return;
     }
 
@@ -131,8 +127,6 @@ function AdminRequestDetailsContent() {
 
     try {
       setActionLoading(true);
-      setActionError("");
-      setSuccess("");
 
       const result = await apiRequest(
         `/admin/requests/${id}/reject`,
@@ -145,12 +139,10 @@ function AdminRequestDetailsContent() {
       );
 
       setRequest(result.data);
-      setSuccess("Request rejected successfully!");
+      toast.success("Request rejected successfully!");
       setRejectionReason("");
     } catch (err) {
-      setActionError(
-        err.message || "Failed to reject request!"
-      );
+      toast.error(err.message || "Failed to reject request!");
     } finally {
       setActionLoading(false);
     }
@@ -539,18 +531,6 @@ function AdminRequestDetailsContent() {
             Manage Request
           </h2>
 
-          {actionError && (
-            <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
-              {actionError}
-            </p>
-          )}
-
-          {success && (
-            <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">
-              {success}
-            </p>
-          )}
-
           {/* Approve and Assign */}
           <div className="space-y-3">
             <h3 className="font-medium text-gray-700">
@@ -635,13 +615,6 @@ function AdminRequestDetailsContent() {
             {request.rejectionReason}
           </p>
         </div>
-      )}
-
-      {/* Action Messages after status change */}
-      {request.status !== "REQUESTED" && success && (
-        <p className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
-          {success}
-        </p>
       )}
 
     </div>
